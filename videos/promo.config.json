@@ -1,0 +1,1032 @@
+{
+  "repoRoot": "..",
+  "site": {
+    "name": "Sing with Amma",
+    "url": "https://sing.withamma.com",
+    "urlLabel": "sing.withamma.com",
+    "oneLiner": "Find any of Amma's bhajans, read the lyrics on the right page, and sing along.",
+    "deploysOnPush": false
+  },
+  "shared": {
+    "audioDir": "videos/_shared/audio"
+  },
+  "intake": {
+    "styles": [
+      "walkthrough"
+    ],
+    "platforms": {
+      "walkthrough": "Loom, embedded on the /pay page (16:9)"
+    },
+    "lengths": {
+      "walkthrough": "4-5 min, every user feature"
+    },
+    "cta": "Become a member on the Pay page; proceeds go to Embracing the World",
+    "audience": "Singers and musicians at satsangs and bhajan practice",
+    "mustSay": [
+      "Password reset steps",
+      "Samples are short excerpts, not the whole song: for the melody, rhythm and how the tabla ends it"
+    ]
+  },
+  "app": {
+    "url": "http://127.0.0.1:{port}",
+    "note": "Recorded on the demo-mode dev server: bunx vite --config videos/walkthrough/capture/vite.capture.config.js (fake signed-in member, no Firebase)"
+  },
+  "voices": {
+    "walkthrough": {
+      "name": "Mira - Bright & Friendly Narrator",
+      "id": "rdEyNni8e60Jlx1RsV9N",
+      "model": "eleven_v4",
+      "lufs": -16
+    }
+  },
+  "vars": {
+    "hero": "gopala govinda krsna"
+  },
+  "styles": {
+    "walkthrough": {
+      "dir": "walkthrough",
+      "port": 5181,
+      "composition": "Walkthrough",
+      "clips": [
+        "home",
+        "search",
+        "filters",
+        "info",
+        "favorites",
+        "lyrics",
+        "dark",
+        "musician",
+        "musicianDetails",
+        "sheet",
+        "continue",
+        "report",
+        "signin",
+        "reset",
+        "email",
+        "pay"
+      ]
+    }
+  },
+  "capture": {
+    "viewport": [
+      390,
+      844
+    ],
+    "colorScheme": "light",
+    "userAgent": "iphone",
+    "tapOverlay": false,
+    "stubRoutes": [
+      {
+        "url": "https://www.googletagmanager.com/**",
+        "body": ""
+      },
+      {
+        "url": "https://www.google-analytics.com/**",
+        "body": ""
+      },
+      {
+        "url": "https://embed.typeform.com/**",
+        "body": ""
+      }
+    ],
+    "clips": {
+      "home": {
+        "before": [
+          {
+            "goto": "/"
+          },
+          {
+            "eval": "localStorage.clear(); const e = Date.now() + 31536000000; Object.assign(localStorage, { uid: 'demo-user', email: 'demo@example.com', displayName: 'Demo Singer', expiresOn: String(e), offlineValidUntil: String(e), lastOnline: String(Date.now()), show2025: '1', themeMode: 'light' })"
+          },
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 1500
+          }
+        ],
+        "steps": [
+          {
+            "wait": 2500
+          },
+          {
+            "scroll": 420,
+            "duration": 1400
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "scroll": -420,
+            "duration": 1200
+          },
+          {
+            "wait": 1500
+          }
+        ],
+        "ifSkipped": [
+          {
+            "goto": "/"
+          },
+          {
+            "eval": "localStorage.clear(); const e = Date.now() + 31536000000; Object.assign(localStorage, { uid: 'demo-user', email: 'demo@example.com', displayName: 'Demo Singer', expiresOn: String(e), offlineValidUntil: String(e), lastOnline: String(Date.now()), show2025: '1', themeMode: 'light' })"
+          },
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 1500
+          }
+        ]
+      },
+      "search": {
+        "before": [
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 800
+          }
+        ],
+        "steps": [
+          {
+            "wait": 600
+          },
+          {
+            "type": "gopaala govinda krishna",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 90,
+            "blur": true
+          },
+          {
+            "wait": 2600
+          },
+          {
+            "mark": "year"
+          },
+          {
+            "type": "1980s",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 140,
+            "blur": true
+          },
+          {
+            "wait": 2600
+          },
+          {
+            "mark": "page"
+          },
+          {
+            "type": "vol5-69",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 140,
+            "blur": true
+          },
+          {
+            "wait": 2800
+          }
+        ]
+      },
+      "filters": {
+        "before": [
+          {
+            "eval": "window.searchFilter = ''; window.searchDeity = ''; window.searchLanguage = ''; window.searchMusic = undefined"
+          },
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "type": "govinda",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 0,
+            "blur": true
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "eval": "window.scrollTo(0,0)"
+          }
+        ],
+        "steps": [
+          {
+            "wait": 800
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Show only Krishna bhajans"
+            },
+            "label": "Krishna chip"
+          },
+          {
+            "wait": 2000
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Show only Sanskrit bhajans"
+            },
+            "label": "Sanskrit chip"
+          },
+          {
+            "wait": 2200
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Clear deity and language filters"
+            },
+            "label": "Clear"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      },
+      "info": {
+        "before": [
+          {
+            "eval": "window.searchFilter = ''; window.searchDeity = ''; window.searchLanguage = ''; window.searchMusic = undefined"
+          },
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "type": "${hero}",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 0,
+            "blur": true
+          },
+          {
+            "wait": 1200
+          }
+        ],
+        "steps": [
+          {
+            "wait": 800
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "bhajan details"
+            },
+            "label": "info"
+          },
+          {
+            "wait": 2200
+          },
+          {
+            "mark": "sample"
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Play sample: gopala govinda krishna"
+            },
+            "label": "play sample"
+          },
+          {
+            "wait": 4500
+          },
+          {
+            "mark": "scrolled"
+          },
+          {
+            "scroll": 300,
+            "from": [
+              195,
+              600
+            ],
+            "duration": 1200
+          },
+          {
+            "wait": 2500
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Stop sample: gopala govinda krishna"
+            },
+            "label": "stop sample"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "press": "Escape"
+          },
+          {
+            "wait": 800
+          }
+        ]
+      },
+      "favorites": {
+        "before": [
+          {
+            "eval": "window.searchFilter = ''; window.searchDeity = ''; window.searchLanguage = ''; window.searchMusic = undefined"
+          },
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "type": "${hero}",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 0,
+            "blur": true
+          },
+          {
+            "wait": 1200
+          }
+        ],
+        "steps": [
+          {
+            "wait": 700
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "like"
+            },
+            "label": "heart"
+          },
+          {
+            "wait": 1600
+          },
+          {
+            "tap": {
+              "role": "link",
+              "name": "Favorites",
+              "exact": false
+            },
+            "label": "Favorites tab"
+          },
+          {
+            "wait": 2600
+          },
+          {
+            "tap": {
+              "role": "link",
+              "name": "All bhajans",
+              "exact": false
+            },
+            "label": "All bhajans"
+          },
+          {
+            "wait": 1200
+          }
+        ]
+      },
+      "lyrics": {
+        "before": [
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "type": "${hero}",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 0,
+            "blur": true
+          },
+          {
+            "wait": 1200
+          }
+        ],
+        "steps": [
+          {
+            "wait": 700
+          },
+          {
+            "tap": {
+              "css": "a.lyrics",
+              "hasText": "gopala govinda krsna"
+            },
+            "label": "song title"
+          },
+          {
+            "wait": 3500
+          },
+          {
+            "mark": "next"
+          },
+          {
+            "tap": ".pdf-next",
+            "label": "next page"
+          },
+          {
+            "wait": 2200
+          },
+          {
+            "tap": ".pdf-previous",
+            "label": "previous page"
+          },
+          {
+            "wait": 2000
+          },
+          {
+            "mark": "hide"
+          },
+          {
+            "tapIfVisible": {
+              "role": "button",
+              "name": "Hide top bar"
+            }
+          },
+          {
+            "wait": 2500
+          },
+          {
+            "tapIfVisible": {
+              "role": "button",
+              "name": "Show top bar"
+            }
+          },
+          {
+            "wait": 1500
+          }
+        ],
+        "ifSkipped": [
+          {
+            "goto": "/pdf/vol1-84/0/gopala govinda krsna"
+          },
+          {
+            "wait": 2500
+          }
+        ]
+      },
+      "dark": {
+        "steps": [
+          {
+            "wait": 600
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Switch to dark mode"
+            },
+            "label": "dark mode"
+          },
+          {
+            "wait": 3200
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Switch to system mode"
+            },
+            "label": "system mode"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Switch to light mode"
+            },
+            "label": "light mode"
+          },
+          {
+            "wait": 1000
+          }
+        ]
+      },
+      "sheet": {
+        "before": [
+          {
+            "eval": "window.searchFilter = ''; window.searchDeity = ''; window.searchLanguage = ''; window.searchMusic = undefined"
+          },
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "type": "${hero}",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 0,
+            "blur": true
+          },
+          {
+            "wait": 1200
+          }
+        ],
+        "steps": [
+          {
+            "wait": 700
+          },
+          {
+            "tap": {
+              "role": "link",
+              "name": "open sheet music"
+            },
+            "label": "sheet music"
+          },
+          {
+            "wait": 3500
+          },
+          {
+            "mark": "key"
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Higher key"
+            },
+            "label": "higher key"
+          },
+          {
+            "wait": 2200
+          },
+          {
+            "tap": {
+              "css": "[aria-label^='Change key']"
+            },
+            "label": "key menu"
+          },
+          {
+            "wait": 2200
+          },
+          {
+            "tap": {
+              "css": "[role=menuitemradio][aria-label$='recording']"
+            },
+            "label": "recording key"
+          },
+          {
+            "wait": 2500
+          },
+          {
+            "tapIfVisible": {
+              "role": "button",
+              "name": "Hide musician details"
+            }
+          }
+        ]
+      },
+      "musician": {
+        "before": [
+          {
+            "eval": "window.searchFilter = ''; window.searchDeity = ''; window.searchLanguage = ''; window.searchMusic = undefined"
+          },
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 1000
+          }
+        ],
+        "steps": [
+          {
+            "wait": 700
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Show musician details"
+            },
+            "label": "musician mode"
+          },
+          {
+            "wait": 2600
+          },
+          {
+            "tap": {
+              "text": "Music filters",
+              "exact": true
+            },
+            "label": "Music filters"
+          },
+          {
+            "wait": 2600
+          },
+          {
+            "tap": {
+              "text": "Music filters",
+              "exact": true
+            },
+            "label": "close filters"
+          },
+          {
+            "wait": 600
+          },
+          {
+            "mark": "raga"
+          },
+          {
+            "type": "mohanam",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 140,
+            "blur": true
+          },
+          {
+            "wait": 2800
+          }
+        ],
+        "ifSkipped": [
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 1000
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Show musician details"
+            }
+          },
+          {
+            "wait": 1500
+          }
+        ]
+      },
+      "musicianDetails": {
+        "before": [
+          {
+            "type": "${hero}",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 0,
+            "blur": true
+          },
+          {
+            "wait": 1200
+          }
+        ],
+        "steps": [
+          {
+            "wait": 600
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "bhajan details"
+            },
+            "label": "info"
+          },
+          {
+            "wait": 1500
+          },
+          {
+            "scroll": 380,
+            "from": [
+              195,
+              600
+            ],
+            "duration": 1200
+          },
+          {
+            "wait": 1500
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Guitar",
+              "exact": false
+            },
+            "label": "Guitar"
+          },
+          {
+            "wait": 2000
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Bansuri",
+              "exact": false
+            },
+            "label": "Bansuri"
+          },
+          {
+            "wait": 2000
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Tabla",
+              "exact": false
+            },
+            "label": "Tabla"
+          },
+          {
+            "wait": 2000
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Piano",
+              "exact": false
+            },
+            "label": "Piano"
+          },
+          {
+            "wait": 1500
+          },
+          {
+            "mark": "transpose"
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Up a semitone"
+            },
+            "label": "up a semitone"
+          },
+          {
+            "wait": 1400
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Up a semitone"
+            },
+            "label": "up a semitone"
+          },
+          {
+            "wait": 2200
+          },
+          {
+            "press": "Escape"
+          },
+          {
+            "wait": 600
+          }
+        ]
+      },
+      "continue": {
+        "before": [
+          {
+            "eval": "window.searchFilter = ''; window.searchDeity = ''; window.searchLanguage = ''; window.searchMusic = undefined"
+          },
+          {
+            "goto": "/"
+          },
+          {
+            "eval": "localStorage.recentBhajans = JSON.stringify([{name:'gopala govinda krsna',location:'vol1-84',page:85,openedAt:Date.now()-60000},{name:'isvari jagadisvari',location:'vol1-105',page:105,openedAt:Date.now()-3600000},{name:'jai gopalaka',location:'vol5-69',page:69,openedAt:Date.now()-86400000}])"
+          },
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "tapIfVisible": {
+              "role": "button",
+              "name": "Hide musician details"
+            }
+          },
+          {
+            "wait": 800
+          }
+        ],
+        "steps": [
+          {
+            "wait": 3200
+          },
+          {
+            "tap": {
+              "css": "section[aria-label='For you'] a",
+              "hasText": "gopala govinda krsna"
+            },
+            "label": "continue"
+          },
+          {
+            "wait": 3000
+          }
+        ]
+      },
+      "report": {
+        "before": [
+          {
+            "eval": "window.searchFilter = ''; window.searchDeity = ''; window.searchLanguage = ''; window.searchMusic = undefined"
+          },
+          {
+            "goto": "/"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "type": "jai gopalaka",
+            "into": {
+              "role": "searchbox",
+              "name": "search"
+            },
+            "clear": true,
+            "delay": 0,
+            "blur": true
+          },
+          {
+            "wait": 1200
+          }
+        ],
+        "steps": [
+          {
+            "wait": 800
+          },
+          {
+            "scroll": 500,
+            "duration": 1200
+          },
+          {
+            "wait": 3000
+          }
+        ]
+      },
+      "signin": {
+        "before": [
+          {
+            "goto": "/"
+          },
+          {
+            "eval": "localStorage.clear(); localStorage.demoSignedOut = '1'; localStorage.themeMode = 'light'"
+          },
+          {
+            "goto": "/login"
+          },
+          {
+            "wait": 1200
+          }
+        ],
+        "steps": [
+          {
+            "wait": 1000
+          },
+          {
+            "type": "demo@example.com",
+            "into": "input[type=email]",
+            "clear": true,
+            "delay": 70,
+            "blur": true
+          },
+          {
+            "wait": 500
+          },
+          {
+            "tap": {
+              "role": "button",
+              "name": "Send Magic Link",
+              "exact": false
+            },
+            "label": "send magic link"
+          },
+          {
+            "wait": 3000
+          },
+          {
+            "mark": "password"
+          },
+          {
+            "tap": {
+              "text": "Use Password instead"
+            },
+            "label": "use password"
+          },
+          {
+            "wait": 2200
+          }
+        ]
+      },
+      "reset": {
+        "steps": [
+          {
+            "wait": 600
+          },
+          {
+            "type": "demo@example.com",
+            "into": "input[type=email]",
+            "clear": true,
+            "delay": 70,
+            "blur": true
+          },
+          {
+            "wait": 500
+          },
+          {
+            "tap": {
+              "text": "Forgot Password?"
+            },
+            "label": "forgot password"
+          },
+          {
+            "wait": 3200
+          }
+        ]
+      },
+      "email": {
+        "before": [
+          {
+            "goto": "/videos/walkthrough/capture/reset-email.html"
+          },
+          {
+            "wait": 800
+          }
+        ],
+        "steps": [
+          {
+            "wait": 2500
+          },
+          {
+            "scroll": 260,
+            "duration": 1500
+          },
+          {
+            "wait": 2500
+          }
+        ]
+      },
+      "pay": {
+        "before": [
+          {
+            "goto": "/"
+          },
+          {
+            "eval": "localStorage.clear(); const e = Date.now() + 31536000000; Object.assign(localStorage, { uid: 'demo-user', email: 'demo@example.com', displayName: 'Demo Singer', expiresOn: String(e), offlineValidUntil: String(e), lastOnline: String(Date.now()), themeMode: 'light' })"
+          },
+          {
+            "goto": "/pay"
+          },
+          {
+            "eval": "document.querySelector('.pay iframe')?.remove()"
+          },
+          {
+            "wait": 1500
+          }
+        ],
+        "steps": [
+          {
+            "wait": 2500
+          },
+          {
+            "scroll": 700,
+            "duration": 2200
+          },
+          {
+            "wait": 2000
+          },
+          {
+            "scroll": 500,
+            "duration": 1600
+          },
+          {
+            "wait": 2500
+          }
+        ]
+      }
+    }
+  }
+}

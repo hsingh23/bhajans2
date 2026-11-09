@@ -1,0 +1,1 @@
+Tap the music note on a song to open its sheet music. Use plus and minus to change the key, or pick one from the menu. In musician mode, the marked key is the one the recording is sung in, and the app remembers your choice for next time.

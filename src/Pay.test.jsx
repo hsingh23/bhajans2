@@ -68,6 +68,19 @@ describe('Pay membership message', () => {
   });
 });
 
+describe('Pay walkthrough video', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('embeds the Loom walkthrough for everyone, signed in or not', () => {
+    renderPay();
+
+    const video = screen.getByTitle('Sing with Amma walkthrough video');
+    expect(video.tagName).toBe('IFRAME');
+    expect(video).toHaveAttribute('src', expect.stringMatching(/^https:\/\/www\.loom\.com\/embed\/[0-9a-f]{32}$/));
+    expect(screen.queryByTitle('YouTube video player')).not.toBeInTheDocument();
+  });
+});
+
 describe('Pay when signed out', () => {
   beforeEach(() => localStorage.clear());
 

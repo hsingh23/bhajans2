@@ -1,0 +1,187 @@
+{
+  "fps": 30,
+  "sample": 9.2,
+  "endCard": 4.5,
+  "scenes": [
+    {
+      "id": "intro",
+      "vo": 9.52,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 10.135,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 334
+    },
+    {
+      "id": "search",
+      "vo": 19.04,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 16.696,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 620
+    },
+    {
+      "id": "filters",
+      "vo": 11.68,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 10.022,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 399
+    },
+    {
+      "id": "info",
+      "vo": 13.04,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 4.225,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 440
+    },
+    {
+      "id": "samples",
+      "vo": 11.36,
+      "voAt": 0.6,
+      "from": 4.225,
+      "clipLen": 13.197000000000001,
+      "rate": 1,
+      "sampleAt": 12.36,
+      "frames": 677
+    },
+    {
+      "id": "favorites",
+      "vo": 9.04,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 9.534,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 320
+    },
+    {
+      "id": "lyrics",
+      "vo": 17.68,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 16.489,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 579
+    },
+    {
+      "id": "dark",
+      "vo": 8.8,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 9.414,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 312
+    },
+    {
+      "id": "musician",
+      "vo": 16.96,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 14.81,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 557
+    },
+    {
+      "id": "musicianDetails",
+      "vo": 21.12,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 25.021,
+      "rate": 1.101276408450704,
+      "sampleAt": null,
+      "frames": 682
+    },
+    {
+      "id": "sheet",
+      "vo": 14.88,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 15.559,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 495
+    },
+    {
+      "id": "continue",
+      "vo": 10.56,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 7.77,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 365
+    },
+    {
+      "id": "report",
+      "vo": 7.92,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 6.525,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 286
+    },
+    {
+      "id": "signin",
+      "vo": 14.96,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 11.388,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 497
+    },
+    {
+      "id": "reset",
+      "vo": 6.24,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 8.05,
+      "rate": 1.0267857142857144,
+      "sampleAt": null,
+      "frames": 236
+    },
+    {
+      "id": "email",
+      "vo": 12.4,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 7.943,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 420
+    },
+    {
+      "id": "offline",
+      "vo": 10.08,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 10.135,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 351
+    },
+    {
+      "id": "pay",
+      "vo": 20.08,
+      "voAt": 0.6,
+      "from": 0,
+      "clipLen": 13.515,
+      "rate": 1,
+      "sampleAt": null,
+      "frames": 651
+    }
+  ]
+}
