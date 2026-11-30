@@ -19,7 +19,8 @@ export const songViewKey = (name) =>
 
 /**
  * Calls `callback` once the page has been visible for `ms` in total. Time with
- * the tab hidden doesn't count. Returns a function that cancels it.
+ * the tab hidden doesn't count. Returns a function that cancels it and returns
+ * the visible time still left (ms).
  */
 export function afterVisibleTime(callback, ms = VIEW_AFTER_MS, doc = document) {
   let left = ms;
@@ -46,6 +47,7 @@ export function afterVisibleTime(callback, ms = VIEW_AFTER_MS, doc = document) {
     finished = true;
     pause();
     doc.removeEventListener("visibilitychange", onVisibility);
+    return Math.max(0, left);
   };
   doc.addEventListener("visibilitychange", onVisibility);
   start();
@@ -61,15 +63,35 @@ export async function recordSongView(name, load = loadFirebase) {
   return true;
 }
 
+// The viewer remounts when its URL changes (e.g. a sheet-music key change), so
+// the open song's progress lives here: a remount of the same song within a few
+// seconds carries on with the time left, and an already-counted view stays counted.
+const REMOUNT_GRACE_MS = 5000;
+let openSong = null; // { name, remaining, counted, leftAt }
+
 /**
  * Counts one view per song opened, after 30 s of visible time. Keyed to the
- * song, so turning pages or switching to its sheet music doesn't restart it.
+ * song, so turning pages, switching to its sheet music or changing its key
+ * doesn't restart or double-count it.
  */
 export function useSongView(name, record = recordSongView) {
   useEffect(() => {
     if (!name) return undefined;
-    return afterVisibleTime(() => {
-      record(name).catch((error) => console.warn("Could not record song view", error));
-    });
+    const resume =
+      openSong?.name === name && openSong.leftAt !== null && Date.now() - openSong.leftAt <= REMOUNT_GRACE_MS;
+    const song = resume ? openSong : { name, remaining: VIEW_AFTER_MS, counted: false, leftAt: null };
+    song.leftAt = null;
+    openSong = song;
+    const stop = song.counted
+      ? () => 0
+      : afterVisibleTime(() => {
+          song.counted = true;
+          record(name).catch((error) => console.warn("Could not record song view", error));
+        }, song.remaining);
+    return () => {
+      const left = stop();
+      if (!song.counted) song.remaining = left;
+      song.leftAt = Date.now();
+    };
   }, [name, record]);
 }

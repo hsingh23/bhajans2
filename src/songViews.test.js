@@ -75,6 +75,27 @@ describe("song views", () => {
     expect(record).toHaveBeenLastCalledWith("b");
   });
 
+  it("a same-song remount (key change) keeps the time already spent and never double-counts", () => {
+    const record = vi.fn(() => Promise.resolve(true));
+    const first = renderHook(() => useSongView("key change song", record));
+    vi.advanceTimersByTime(20000);
+    first.unmount();
+    const second = renderHook(() => useSongView("key change song", record));
+    vi.advanceTimersByTime(10000);
+    expect(record).toHaveBeenCalledTimes(1);
+    second.unmount();
+    const third = renderHook(() => useSongView("key change song", record));
+    vi.advanceTimersByTime(60000);
+    expect(record).toHaveBeenCalledTimes(1);
+    third.unmount();
+    // Coming back much later is a new opening.
+    vi.advanceTimersByTime(60000);
+    const later = renderHook(() => useSongView("key change song", record));
+    vi.advanceTimersByTime(30000);
+    expect(record).toHaveBeenCalledTimes(2);
+    later.unmount();
+  });
+
   it("adds 1 at songViews/<uid>/<song key> for the signed-in account only", async () => {
     const load = (uid) => () => Promise.resolve({ auth: { currentUser: uid ? { uid } : null }, db: {} });
     expect(await recordSongView("kanna... un ninaivil (tamil)", load("u1"))).toBe(true);
