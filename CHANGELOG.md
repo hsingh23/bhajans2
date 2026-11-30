@@ -13,6 +13,9 @@ through the present.
 
 ## 2026-11-29
 
+- **feat: monthly founder email drafted from last month's commits**
+  - `scripts/monthly-news.cjs` reads last month's user-facing feat/fix commits on `origin/master` (app files only; internal work such as analytics, campaigns and deploys left out), picks the 7 biggest features and 3 fixes, writes a short plain-text note from Harsh to `node_modules/.cache/campaigns/<id>/news.txt`, and runs `send-campaign features --dry-run` with it. It has no send path; `--text=<file>` uses an edited note and `--skip=<sha>` drops a commit.
+  - `send-campaign.cjs --news=<file>` sends that plain-text note (no HTML) from "Harsh from Sing with Amma" with the same unsubscribe link, headers and postal address, and writes `preview-*.txt` files in dry runs.
 - **feat: email campaigns card on /admin/analytics**
   - Per campaign id: sent, failed, opted out after the send, and renewed within 30 days of the send, computed server-side in `getSalesDashboard` from the send log and the deduplicated purchases. Counts only, no emails, names or UIDs.
   - `send-campaign.cjs` now records refused sends at `campaignFailures/<id>/<uid>` (cleared when a later run delivers). `preview-sales-dashboard.mjs` reads the campaign inputs and has `--demo-campaigns`.

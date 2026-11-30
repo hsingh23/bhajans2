@@ -7,6 +7,8 @@
 //   --dry-run          count recipients, write previews + a recipient list to --out
 //   --to-me[=N]        send up to N (default 6) emails, one per segment/songs variant, to OPERATOR only
 //                      (variants: <segment>-favorites | -viewed (no favorites, most-opened songs) | -no-favorites)
+//   --news=<file>      features only: send the plain-text founder note in <file> instead of the
+//                      feature list (first line "Subject: ...", blank line, body; see monthly-news.cjs)
 //   --only=<text>      with --to-me: only variants whose key contains <text>, e.g. --only=viewed
 //   --send --yes       send for real
 // Options:
@@ -66,11 +68,21 @@ function parseArgs(argv) {
     else if (key === "skip-manual") opts.skipManual = true;
     else if (key === "via") opts.via = value;
     else if (key === "only") opts.only = value;
+    else if (key === "news") opts.newsFile = value;
     else if (key === "rate") opts.rate = Number(value);
     else throw new Error(`Unknown option --${key}`);
   }
   if (!["winback", "features"].includes(kind)) throw new Error("First argument must be winback or features");
   if (!["active", "paid", "everyone"].includes(opts.audience)) throw new Error("--audience must be active, paid or everyone");
+  if (opts.newsFile) {
+    if (kind !== "features") throw new Error("--news works with the features campaign only");
+    const raw = fs.readFileSync(opts.newsFile, "utf8");
+    const match = raw.match(/^Subject:\s*(.+)\n\s*\n([\s\S]+)$/);
+    if (!match) throw new Error("--news file: first line 'Subject: ...', then a blank line, then the body");
+    opts.news = { subject: match[1].trim(), body: match[2].trim() };
+    // A news id is its own campaign: never reuse the claims of the feature-list email.
+    if (!opts.id) throw new Error("--news needs --id, e.g. --id=features-2026-12");
+  }
   opts.id ||= `${kind}-2026-11`;
   if (!/^[a-z0-9-]{3,40}$/.test(opts.id)) throw new Error("--id: lowercase letters, digits and dashes only");
   if (!["ses", "mailjet"].includes(opts.via)) throw new Error("--via must be ses or mailjet");
@@ -171,7 +183,9 @@ async function buildRecipients(opts, db, now) {
     const songs = favs.source === "viewed" ? "viewed" : favs.total ? "favorites" : "none";
     const name = firstName(user, record);
     const render = (link) =>
-      opts.kind === "winback"
+      opts.news
+        ? campaigns.renderNews({ name, ...opts.news, postalAddress: opts.postalAddress, unsubscribeUrl: link })
+        : opts.kind === "winback"
         ? campaigns.renderWinback({ name, expiredOn: expiresOn, favorites: favs, stats, campaign: opts.id, now, postalAddress: opts.postalAddress, unsubscribeUrl: link })
         : campaigns.renderFeatures({
             name,
@@ -257,7 +271,11 @@ function writeDryRun(opts, recipients, summary) {
     const key = variantKey(r);
     if (!picks.has(key)) picks.set(key, r);
   }
-  for (const [key, r] of picks) write(`preview-${key.replace(/[^a-z0-9-]+/gi, "_")}.html`, r.rendered.html);
+  for (const [key, r] of picks) {
+    const file = `preview-${key.replace(/[^a-z0-9-]+/gi, "_")}`;
+    if (r.rendered.html) write(`${file}.html`, r.rendered.html);
+    write(`${file}.txt`, `From: ${(opts.news ? campaigns.FOUNDER : { name: "Sing with Amma" }).name}\nSubject: ${r.rendered.subject}\n\n${r.rendered.text}\n`);
+  }
 }
 
 async function main() {
@@ -293,7 +311,7 @@ async function main() {
     if (!chosen.length) console.log(`No recipient matches variant "${opts.only}".`);
     for (const r of chosen.slice(0, opts.toMe)) {
       const rendered = r.render(testLink);
-      const message = campaigns.emailMessage({ ...OPERATOR, rendered, campaign: `${opts.id}-test`, unsubscribeUrl: testLink });
+      const message = campaigns.emailMessage({ ...OPERATOR, rendered, campaign: `${opts.id}-test`, unsubscribeUrl: testLink, from: opts.news ? campaigns.FOUNDER : undefined });
       message.subject = `[TEST ${opts.via} ${r.segment}${r.songs === "favorites" ? "" : r.songs === "viewed" ? ", viewed songs, no favorites" : ", no favorites"}] ${message.subject}`;
       try {
         await send(message);
@@ -319,7 +337,7 @@ async function main() {
     const started = Date.now();
     let messageId;
     try {
-      messageId = await send(campaigns.emailMessage({ email: r.email, name: r.name, rendered: r.rendered, campaign: opts.id, unsubscribeUrl: r.link }));
+      messageId = await send(campaigns.emailMessage({ email: r.email, name: r.name, rendered: r.rendered, campaign: opts.id, unsubscribeUrl: r.link, from: opts.news ? campaigns.FOUNDER : undefined }));
     } catch (error) {
       // The provider refused it, so nobody got it: release the claim for a later run.
       failed += 1;
