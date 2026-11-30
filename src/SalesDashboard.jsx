@@ -809,6 +809,56 @@ export function SalesDashboardView({
                   ]}
                 />
               </Panel>
+              <Panel
+                title="Email campaigns"
+                description="Per campaign id, from the send log. Opted out: recipients who unsubscribed after their email. Renewed: recipients with a recorded live purchase within 30 days after their email (manual grants excluded). Counts only."
+              >
+                <div data-testid="campaigns-card">
+                  <Records
+                    rows={data.campaigns || []}
+                    empty="No campaign emails have been sent yet."
+                    columns={[
+                      { label: "Campaign", render: (r) => <code style={{ whiteSpace: "nowrap" }}>{r.id}</code> },
+                      { label: "Sent", render: (r) => number(r.sent) },
+                      {
+                        label: "Failed",
+                        render: (r) => (
+                          <>
+                            {number(r.failed)}
+                            {r.pending > 0 && (
+                              <small>{number(r.pending)} unconfirmed</small>
+                            )}
+                          </>
+                        ),
+                      },
+                      {
+                        label: "Opted out",
+                        render: (r) =>
+                          `${number(r.optedOut)}${r.sent ? ` · ${percent(r.optedOut / r.sent)}` : ""}`,
+                      },
+                      {
+                        label: "Renewed ≤30 days",
+                        render: (r) => (
+                          <>
+                            {number(r.renewed30)}
+                            {r.sent > 0 && ` · ${percent(r.renewed30 / r.sent)}`}
+                            {r.sent > 0 && !r.renewalWindowComplete && (
+                              <small>window open</small>
+                            )}
+                          </>
+                        ),
+                      },
+                      {
+                        label: "Sent between",
+                        render: (r) =>
+                          r.firstSentOn
+                            ? `${date(r.firstSentOn)} – ${date(r.lastSentOn)}`
+                            : "—",
+                      },
+                    ]}
+                  />
+                </div>
+              </Panel>
               <Panel title="Marketing & finance coverage">
                 <p>
                   Repeat recorded buyers and upcoming expirations can inform

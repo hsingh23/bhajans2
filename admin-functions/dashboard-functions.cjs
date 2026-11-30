@@ -30,8 +30,20 @@ exports.getSalesDashboard = onCall(
       "favorites",
       "analytics/paymentEvents",
       "analytics/snapshots",
+      "campaignLog",
+      "campaignFailures",
+      "emailOptOut",
     ];
-    const [paid, transactions, favorites, events, snapshots] =
+    const [
+      paid,
+      transactions,
+      favorites,
+      events,
+      snapshots,
+      campaignLog,
+      campaignFailures,
+      optOut,
+    ] =
       await Promise.all(
         paths.map(async (path) => {
           const reference = db.ref(path);
@@ -49,6 +61,9 @@ exports.getSalesDashboard = onCall(
       favorites,
       events,
       snapshots,
+      campaignLog,
+      campaignFailures,
+      optOut,
     });
   },
 );

@@ -325,3 +325,63 @@ test("new access-only admin grants are manual without relabeling older purchases
   );
   assert.equal(result.revenue[0].amount, 10);
 });
+test("campaign card: sent, failed, opted out after the send, renewed within 30 days, counts only", () => {
+  const sentAt = date("2026-08-01");
+  const result = aggregateDashboard(
+    {
+      paid: {
+        renewed: payment({ orderID: "r1", paidOn: sentAt + 5 * 86400000 }),
+        late: payment({ orderID: "r2", paidOn: sentAt + 40 * 86400000 }),
+        before: payment({ orderID: "r3", paidOn: sentAt - 86400000 }),
+        granted: payment({ orderID: "admin", manual: true, paidOn: sentAt + 86400000 }),
+      },
+      campaignLog: {
+        "winback-2026-08": {
+          renewed: { at: sentAt, status: "sent" },
+          late: { at: sentAt, status: "sent" },
+          before: { at: sentAt, status: "sent" },
+          granted: { at: sentAt, status: "sent" },
+          optedEarlier: { at: sentAt, status: "sent" },
+          stuck: { at: sentAt, status: "sending" },
+          retried: { at: sentAt + 86400000, status: "sent" },
+        },
+      },
+      campaignFailures: {
+        "winback-2026-08": { retried: { at: sentAt }, bounced: { at: sentAt } },
+        "features-2026-12": { x: { at: sentAt } },
+      },
+      optOut: {
+        renewed: { at: sentAt + 86400000, source: "one-click" },
+        optedEarlier: { at: sentAt - 86400000, source: "page" },
+      },
+    },
+    now,
+  );
+  assert.deepEqual(result.campaigns, [
+    {
+      id: "features-2026-12",
+      sent: 0,
+      failed: 1,
+      pending: 0,
+      optedOut: 0,
+      renewed30: 0,
+      firstSentOn: null,
+      lastSentOn: null,
+      renewalWindowComplete: false,
+    },
+    {
+      id: "winback-2026-08",
+      sent: 6,
+      failed: 1,
+      pending: 1,
+      optedOut: 1,
+      renewed30: 1,
+      firstSentOn: sentAt,
+      lastSentOn: sentAt + 86400000,
+      renewalWindowComplete: true,
+    },
+  ]);
+  const json = JSON.stringify(result.campaigns);
+  for (const uid of ["renewed", "late", "optedEarlier", "bounced", "stuck"])
+    assert.ok(!json.includes(`"${uid}"`), `campaign card leaks ${uid}`);
+});

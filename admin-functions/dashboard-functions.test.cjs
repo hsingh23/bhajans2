@@ -91,7 +91,11 @@ test("admin dashboard returns aggregates and never writes customer data", async 
     "favorites",
     "analytics/paymentEvents",
     "analytics/snapshots",
+    "campaignLog",
+    "campaignFailures",
+    "emailOptOut",
   ]);
+  assert.deepEqual(result.campaigns, []);
   assert.deepEqual(ctx.writes, []);
 });
 test("every new function pins the database-authorized runtime identity", () => {

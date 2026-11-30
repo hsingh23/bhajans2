@@ -65,6 +65,27 @@ unavailable.
   excluding unrecorded order adjustments, tax, refunds, fees, and settlement.
 - Long or admin-extended access is never used to infer the purchased plan.
 
+## Email campaigns card
+
+The Retention & engagement tab shows one row per campaign id, computed inside
+`getSalesDashboard` from `campaignLog`, `campaignFailures` and `emailOptOut`
+plus the deduplicated purchase list above. The response carries counts and
+dates only, never UIDs, emails or names.
+
+| Column | Definition |
+| --- | --- |
+| Sent | `campaignLog/<id>/<uid>.status === "sent"` |
+| Failed | `campaignFailures/<id>/<uid>` (the provider refused the last attempt) and not sent later; "unconfirmed" = claims still `sending` (sent or not is unknown) |
+| Opted out | sent recipients whose `emailOptOut/<uid>.at` is at or after their send (opt-outs carry no campaign id) |
+| Renewed ≤30 days | sent recipients with a live, non-manual, deduplicated purchase in (send, send + 30 days]; "window open" until 30 days after the last send |
+
+`scripts/send-campaign.cjs` writes `campaignFailures` when SES/Mailjet refuses
+a send (error name only) and clears it when a later run delivers. Failures
+before 2026-11-29 were not recorded. To review the card locally, copy
+`campaignLog.json`, `campaignFailures.json` and `emailOptOut.json` next to the
+other cached inputs, or run `bun scripts/preview-sales-dashboard.mjs
+--demo-campaigns` for a labelled made-up campaign over the real purchase history.
+
 ## Prospective collection
 
 `archiveDashboardPayment` watches `/paid/{uid}`. It stores a minimal allowlisted

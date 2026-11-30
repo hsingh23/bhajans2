@@ -27,6 +27,13 @@ also needed a way to tell whether they work, without exporting personal data.
   (most views first, ties by name) are shown with wording that says "opened
   most", never "favorites".
 
+- **Campaign card counts are computed server-side** in `getSalesDashboard`
+  (same admin check, same no-cache response) and return counts only.
+  Failures go to a separate `campaignFailures` node, so the claim/release
+  logic that prevents double sends is unchanged. Opt-outs have no campaign id,
+  so "opted out" means a sent recipient who opted out at or after their send.
+  "Renewed" uses the dashboard's deduplicated live, non-manual purchases.
+
 ## Rejected alternatives
 
 - Counting in GA4 only: campaigns read Firebase server-side and need per-account
@@ -34,6 +41,11 @@ also needed a way to tell whether they work, without exporting personal data.
 - A timestamped event log per view: more storage and more personal history than
   "which songs do you sing most" needs.
 - Using the URL id as the key: breaks when the index is regenerated.
+- Keeping failed claims in `campaignLog` with a "failed" status: every
+  reader of the claim (reruns, the tick's remaining count) would need to learn
+  to treat it as unclaimed; a separate node can't cause a skipped or repeated send.
+- Tracking pixels / click tracking for campaign attribution: not needed for the
+  30-day renewal question and adds personal tracking.
 
 ## Consequences
 
