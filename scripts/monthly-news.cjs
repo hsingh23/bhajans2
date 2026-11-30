@@ -68,7 +68,7 @@ function commitsIn(month) {
   }
   const log = execFileSync(
     "git",
-    ["log", "origin/master", "--no-merges", `--since=${start}`, `--until=${next.toISOString()}`, "--format=@@%h%x09%s", "--name-only"],
+    ["log", "origin/master", "--no-merges", `--since=${start}`, `--until=${next.toISOString()}`, "--format=@@%H%x09%s", "--name-only"],
     { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 },
   );
   return log
@@ -93,7 +93,8 @@ function selectCommits(commits, skip = []) {
   const picked = { feat: [], fix: [] };
   const seen = new Set();
   for (const c of commits) {
-    if (skip.some((s) => c.sha.startsWith(s))) continue;
+    // Full hashes inside, so a full or abbreviated --skip both match.
+    if (skip.some((s) => s && c.sha.startsWith(s.toLowerCase()))) continue;
     const line = toLine(c.subject);
     if (!line || INTERNAL.test(c.subject) || !c.files.some((f) => USER_FILES.test(f))) continue;
     if (seen.has(line.text)) continue;
@@ -154,7 +155,7 @@ function main() {
       throw new Error(`No user-facing feat/fix commits on origin/master in ${opts.month}; nothing to write about.`);
     const { text, used } = draft(opts.month, picked);
     fs.writeFileSync(newsFile, text, { mode: 0o600 });
-    console.log(`${commits.length} commits in ${opts.month}; ${picked.feat.length} features and ${picked.fix.length} fixes are user-facing; the draft uses: ${used.map((u) => u.sha).join(" ")}`);
+    console.log(`${commits.length} commits in ${opts.month}; ${picked.feat.length} features and ${picked.fix.length} fixes are user-facing; the draft uses: ${used.map((u) => u.sha.slice(0, 7)).join(" ")}`);
   }
   console.log(`Draft: ${newsFile}`);
   if (!opts.dryRun) return;

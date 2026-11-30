@@ -18,9 +18,11 @@ test("monthly news keeps user-facing feat/fix commits and drops internal ones", 
     { sha: "e5", subject: "fix: keep every live purchase in the archive", files: ["admin-functions/analytics.cjs"] },
     { sha: "f6", subject: "chore: update dependencies", files: ["src/App.jsx"] },
     { sha: "g7", subject: "fix: tidy the info modal", files: ["src/Search.test.jsx"] },
-    { sha: "h8", subject: "fix(ui): let long lines wrap on phones", files: ["src/App.css"] },
+    { sha: "h8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", subject: "fix(ui): let long lines wrap on phones", files: ["src/App.css"] },
+    { sha: "i9bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", subject: "fix: show the heart in dark mode", files: ["src/App.css"] },
   ];
-  const picked = news.selectCommits(commits, ["h8"]);
+  // --skip takes an abbreviated or a full hash.
+  const picked = news.selectCommits(commits, ["h8aaaaa", "i9bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]);
   assert.deepEqual(picked.feat.map((f) => f.sha), ["a1", "d4"]);
   assert.deepEqual(picked.fix.map((f) => f.sha), []);
   const { text, used } = news.draft("2026-11", picked);
