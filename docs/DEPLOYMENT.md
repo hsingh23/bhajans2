@@ -20,7 +20,7 @@ bunx --package node@24 node functions/node_modules/firebase-tools/lib/bin/fireba
 bun run deploy:functions
 ```
 
-`deploy:functions` deliberately selects only the six maintained functions. Do not replace it with an unscoped `firebase deploy --only functions --force`: the Firebase project also contains other legacy services.
+`deploy:functions` deliberately selects only the maintained functions (the admin codebase plus the named `default` functions, including the campaign `unsubscribe` link). Do not replace it with an unscoped `firebase deploy --only functions --force`: the Firebase project also contains other legacy services.
 
 Maintained endpoints:
 
