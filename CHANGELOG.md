@@ -11,6 +11,16 @@ through the present.
 > 188 of 228 messages were improved; commit hashes before that date are stale.
 > A pre-rewrite backup exists locally at `backup/pre-docs-20260908`.
 
+## 2026-11-29
+
+- **feat: count 30-second song views and use them when someone has no favorites**
+  - A song whose lyrics or sheet music stays open for 30 seconds of visible time (hidden-tab time doesn't count; page turns don't restart it) adds 1 to `songViews/<uid>/<song name>`, for signed-in accounts only.
+  - `database.rules.json` lets an account read its own counts and add exactly 1 at a time; other accounts and signed-out visitors can't read or write them. `bun run test:rules` checks this on the local emulator.
+  - Campaign emails list the 3 most-viewed songs when an account has no favorites ("The bhajans you sang most"). `send-campaign.cjs --to-me --only=viewed` previews that variant.
+- **feat: win-back and what's-new email campaigns with one-click unsubscribe** (PR #79)
+  - SES sender with dry-run and operator-only previews, claim-per-recipient so reruns never resend, a signed one-click `unsubscribe` function, and a walkthrough video on the pay page.
+  - `bun run deploy:functions` and `verify:functions:deployed` now include `unsubscribe`.
+
 ## 2026-11-16
 
 - **fix: restore sheet music for 30 songs whose sharp-key PDFs returned 404** (S3 only, no code change)

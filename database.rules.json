@@ -50,6 +50,15 @@
         }
       }
     },
+    "songViews": {
+      "$userId": {
+        ".read": "auth != null && auth.uid === $userId",
+        "$songId": {
+          ".write": "auth != null && auth.uid === $userId && $songId.length <= 200",
+          ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1)"
+        }
+      }
+    },
     "satsang": {
       "$userId": {
         ".read": "auth.uid === $userId",

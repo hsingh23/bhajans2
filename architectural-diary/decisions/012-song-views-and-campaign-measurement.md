@@ -1,0 +1,44 @@
+# 012 — Song views and campaign measurement
+
+**Date:** 2026-11-29 · **Status:** active
+
+## Context
+
+The win-back and what's-new emails (PR #79) are built around each person's
+favorites, but about a quarter of active subscribers have none. The emails
+also needed a way to tell whether they work, without exporting personal data.
+
+## Decision
+
+- **A view is 30 seconds of visible time with one song open** (lyrics or
+  sheet music). The timer is keyed to the song, so page turns and switching to
+  its sheet music don't restart it; hidden-tab time is not counted; leaving
+  before 30 s counts nothing. Signed-in accounts only.
+- **Stored at `songViews/<uid>/<song key>` as a plain counter.** The key is the
+  song name (as in `favorites`), not the URL's numeric id, which is a position
+  in the sorted index and shifts when songs are added. `. # $ [ ] / %` are
+  percent-encoded so every name is a legal key (four current names contain
+  `.`), and `decodeURIComponent` reverses it.
+- **Rules allow only +1 on one's own counts**
+  (`newData.val() === (data.exists() ? data.val() + 1 : 1)`), written with
+  `increment(1)` so offline and concurrent tabs merge on the server. Reads are
+  own-account only. Deleting one's own counts is allowed.
+- **Campaign fallback:** favorites win; with none, the top 3 viewed songs
+  (most views first, ties by name) are shown with wording that says "opened
+  most", never "favorites".
+
+## Rejected alternatives
+
+- Counting in GA4 only: campaigns read Firebase server-side and need per-account
+  counts; GA4 export would also need personal identifiers.
+- A timestamped event log per view: more storage and more personal history than
+  "which songs do you sing most" needs.
+- Using the URL id as the key: breaks when the index is regenerated.
+
+## Consequences
+
+- Counts start at deploy time; there is no history before 2026-11-29.
+- A determined user can inflate their own counts one at a time; this only
+  affects which of their own songs their own email names.
+- Production rules are deployed by merging only the `songViews` node into the
+  live rules (see `docs/admin-analytics.md`), never by uploading the file blind.

@@ -111,3 +111,36 @@ test("both emails link the feature tour video with a hosted poster and a text fa
     assert.match(text, /Watch the 1:18 tour: https:\/\/www\.loom\.com\/share\//);
   }
 });
+
+test("with no favorites, the 3 most-viewed songs stand in, most viewed first", () => {
+  const many = [
+    ...bhajans,
+    { n: "kanna... un ninaivil (tamil)", l: ["vol5-3"] },
+    { n: "amma amma", l: ["vol1-1"] },
+  ];
+  const views = { "kanna%2E%2E%2E un ninaivil (tamil)": 9, "amma amma": 2, "manamohana krsna": 5, "a-i bhavani (marathi)": 1, "sheet only": 50, gone: 99 };
+  const viewed = c.resolveViewed(views, many, music, { campaign: "features-test" });
+  assert.equal(viewed.source, "viewed");
+  assert.deepEqual(viewed.songs.map((s) => s.name), ["kanna... un ninaivil (tamil)", "manamohana krsna", "amma amma"]);
+  assert.equal(new URL(viewed.songs[0].url).searchParams.get("utm_content"), "viewed");
+
+  // Favorites win when there are any; views only fill in for none.
+  assert.equal(c.resolveSongs({ favorites: { "amma amma": "1" }, views }, many, music).source, "favorites");
+  assert.equal(c.resolveSongs({ favorites: {}, views }, many, music).source, "viewed");
+  assert.equal(c.resolveSongs({ favorites: { gone: "1" }, views: null }, many, music).songs.length, 0);
+});
+
+test("emails name the most-viewed songs when someone has no favorites", () => {
+  const viewed = c.resolveViewed({ "manamohana krsna": 4, "a-i bhavani (marathi)": 2 }, bhajans, music, { campaign: "f" });
+  const features = c.renderFeatures({ name: "Uma", active: true, validUntil: "May 1, 2027", viewed: viewed.songs, stats, campaign: "f" });
+  assert.match(features.html, /Try it on the bhajans you open most: <a href="[^"]+"[^>]*>Manamohana Krsna<\/a> · <a href="[^"]+"[^>]*>A-I Bhavani \(Marathi\)<\/a>/);
+  assert.match(features.text, /bhajans you open most:\n- Manamohana Krsna: https:/);
+  assert.doesNotMatch(features.html, /one of your favorites/);
+
+  const now = Date.UTC(2026, 10, 8);
+  const winback = c.renderWinback({ name: "Uma", expiredOn: now - 30 * DAY, favorites: viewed, stats, campaign: "w", now });
+  assert.equal(winback.subject, "Manamohana Krsna and the bhajans you sang most are waiting for you");
+  assert.match(winback.html, /THE BHAJANS YOU SANG MOST/);
+  assert.match(winback.text, /The 2 bhajans you opened most are still here/);
+  assert.doesNotMatch(winback.html, /You saved|in <a[^>]*>My Favorites/);
+});

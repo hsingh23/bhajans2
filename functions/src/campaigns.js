@@ -61,35 +61,72 @@ function songHighlights(bhajan = {}, music) {
   return out;
 }
 
+// One song from the index with its tracked viewer link, or null when the song
+// is gone or has no lyrics page.
+function songLink(name, byName, bhajans, music, campaign, content) {
+  const index = byName.get(name);
+  if (index === undefined) return null;
+  const bhajan = bhajans[index];
+  const location = bhajan.l?.find((loc) => LYRICS_LOCATION.test(loc));
+  if (!location) return null;
+  return {
+    name,
+    title: titleCase(name),
+    highlights: songHighlights(bhajan, music[name]),
+    url: track(`/pdf/${encodeURIComponent(location)}/${index}/${encodeURIComponent(name)}`, campaign, content),
+  };
+}
+
+const nameIndex = (bhajans) => {
+  const byName = new Map();
+  bhajans.forEach((b, index) => b?.n && !byName.has(b.n) && byName.set(b.n, index));
+  return byName;
+};
+
 /**
  * Resolves a favorites record ({ "song name": "1" }) against the current index.
  * Returns up to `limit` songs with a viewer link, richest first, plus the total
  * that still exist (renamed or removed songs drop out).
  */
 function resolveFavorites(favorites, bhajans, music = {}, { campaign, limit = 5 } = {}) {
-  const byName = new Map();
-  bhajans.forEach((b, index) => b?.n && !byName.has(b.n) && byName.set(b.n, index));
-  const found = [];
-  for (const name of Object.keys(favorites || {})) {
-    const index = byName.get(name);
-    if (index === undefined) continue;
-    const bhajan = bhajans[index];
-    const location = bhajan.l?.find((loc) => LYRICS_LOCATION.test(loc));
-    if (!location) continue;
-    const highlights = songHighlights(bhajan, music[name]);
-    found.push({
-      name,
-      title: titleCase(name),
-      highlights,
-      url: track(
-        `/pdf/${encodeURIComponent(location)}/${index}/${encodeURIComponent(name)}`,
-        campaign,
-        "favorite",
-      ),
-    });
-  }
+  const byName = nameIndex(bhajans);
+  const found = Object.keys(favorites || {})
+    .map((name) => songLink(name, byName, bhajans, music, campaign, "favorite"))
+    .filter(Boolean);
   found.sort((a, b) => b.highlights.length - a.highlights.length || a.title.localeCompare(b.title));
-  return { songs: found.slice(0, limit), total: found.length };
+  return { songs: found.slice(0, limit), total: found.length, source: "favorites" };
+}
+
+/**
+ * The songs someone opened most (songViews/<uid>: { "<song key>": count }, a
+ * view being 30 s with the song open), most viewed first. Keys are song names
+ * with . # $ [ ] / % percent-encoded (src/songViews.js).
+ */
+function resolveViewed(views, bhajans, music = {}, { campaign, limit = 3 } = {}) {
+  const byName = nameIndex(bhajans);
+  const decode = (key) => {
+    try {
+      return decodeURIComponent(key);
+    } catch {
+      return key;
+    }
+  };
+  const found = Object.entries(views || {})
+    .map(([key, count]) => [decode(key), Number(count)])
+    .filter(([, count]) => Number.isFinite(count) && count > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name]) => songLink(name, byName, bhajans, music, campaign, "viewed"))
+    .filter(Boolean)
+    .slice(0, limit);
+  return { songs: found, total: found.length, source: "viewed" };
+}
+
+/** Favorites when there are any, else the top 3 most-viewed songs. */
+function resolveSongs({ favorites, views }, bhajans, music = {}, { campaign } = {}) {
+  const fav = resolveFavorites(favorites, bhajans, music, { campaign });
+  if (fav.songs.length) return fav;
+  const viewed = resolveViewed(views, bhajans, music, { campaign });
+  return viewed.songs.length ? viewed : fav;
 }
 
 // What changed in the app since the summer, newest worth-knowing first.
@@ -220,25 +257,31 @@ function renderWinback({ name, expiredOn, favorites = { songs: [], total: 0 }, s
   const recent = Number.isFinite(expiredOn) && now - expiredOn <= 365 * DAY;
   const ended = Number.isFinite(expiredOn) ? monthYear(expiredOn) : null;
   const songs = favorites.songs || [];
-  const more = Math.max(0, (favorites.total || 0) - songs.length);
+  // No favorites: the songs they opened most (resolveViewed) stand in for them.
+  const viewed = favorites.source === "viewed";
+  const more = viewed ? 0 : Math.max(0, (favorites.total || 0) - songs.length);
   const payUrl = track("/pay", campaign, "renew");
   const list = features(stats);
   const title = songs.length
-    ? "Your favorite bhajans are waiting"
+    ? viewed
+      ? "The bhajans you sang most are waiting"
+      : "Your favorite bhajans are waiting"
     : recent
       ? "We miss singing with you"
       : "Sing with Amma has grown";
   const intro = recent
     ? `Your subscription ended${ended ? ` in ${ended}` : ""}, and the app has kept growing since.`
     : `It has been a while since your subscription ended${ended ? ` in ${ended}` : ""}. The app has grown a lot since then.`;
-  const favIntro = songs.length
+  const favIntro = viewed && songs.length
+    ? `${songs.length === 1 ? "The bhajan you opened most is" : `The ${songs.length} bhajans you opened most are`} still here, now with more to sing along with:`
+    : songs.length
     ? `You saved ${favorites.total === 1 ? "a favorite" : `${favorites.total} favorites`}, and ${songs.length === 1 ? "it is" : "they are"} still here, now with more to sing along with:`
     : "";
   const body = `<p style="margin:0 0 12px;font-size:16px;line-height:1.7;">${greeting}</p>
 <p style="margin:0 0 24px;font-size:16px;line-height:1.7;color:#65594e;">${escapeHtml(intro)}${favIntro ? ` ${escapeHtml(favIntro)}` : ""}</p>
 ${
   songs.length
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f0e7;border:1px solid #e9ddcd;border-radius:8px;"><tr><td style="padding:14px 18px 2px;"><p style="margin:0;font-size:11px;letter-spacing:1.2px;color:#82674f;">YOUR FAVORITES</p></td></tr>${favoriteRows(songs)}${
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f0e7;border:1px solid #e9ddcd;border-radius:8px;"><tr><td style="padding:14px 18px 2px;"><p style="margin:0;font-size:11px;letter-spacing:1.2px;color:#82674f;">${viewed ? "THE BHAJANS YOU SANG MOST" : "YOUR FAVORITES"}</p></td></tr>${favoriteRows(songs)}${
         more
           ? `<tr><td style="padding:12px 18px;border-top:1px solid #e9ddcd;font-size:14px;color:#74685c;">and ${more} more in <a href="${escapeHtml(track("/my-favorites", campaign, "favorites"))}" style="color:#9a3f1c;">My Favorites</a></td></tr>`
           : ""
@@ -255,7 +298,7 @@ ${videoBlock()}
   const html = shell({
     title,
     preheader: songs.length
-      ? `${songs[0].title}${favorites.total > 1 ? ` and ${favorites.total - 1} more` : ""}, now with recordings, sheet music and more.`
+      ? `${songs[0].title}${songs.length > 1 && viewed ? ` and ${songs.length - 1} more you sang` : favorites.total > 1 ? ` and ${favorites.total - 1} more` : ""}, now with recordings, sheet music and more.`
       : "Recordings, musician mode, sheet music in every key and hundreds more bhajans.",
     eyebrow: recent ? "WE MISS YOU" : "IT’S BEEN A WHILE",
     body,
@@ -270,19 +313,28 @@ ${videoBlock()}
     .map((f) => `- ${f.title}: ${f.body}`)
     .join("\n")}\n\nEvery subscription supports Amma’s charities.${textFooter(reason, postalAddress, unsubscribeUrl)}`;
   const subject = songs.length
-    ? `${songs[0].title}${favorites.total > 1 ? ` and your other favorites are` : " is"} waiting for you`
+    ? viewed
+      ? `${songs[0].title}${songs.length > 1 ? " and the bhajans you sang most are" : " is"} waiting for you`
+      : `${songs[0].title}${favorites.total > 1 ? ` and your other favorites are` : " is"} waiting for you`
     : `Sing with Amma has grown: recordings, musician mode and ${stats?.added ?? "hundreds of"} more bhajans`;
   return { subject, html, text };
 }
 
 /** "What's new" email for everyone with an account. */
-function renderFeatures({ name, active, validUntil, favorite, stats, campaign, postalAddress, unsubscribeUrl }) {
+/**
+ * `favorite` is one favorite song; with no favorites, `viewed` (up to 3 songs
+ * from resolveViewed) names the bhajans they opened most instead.
+ */
+function renderFeatures({ name, active, validUntil, favorite, viewed = [], stats, campaign, postalAddress, unsubscribeUrl }) {
   const greeting = name ? `Dear ${escapeHtml(name)},` : "Dear friend,";
   const list = features(stats);
   const openUrl = track("/", campaign, "open");
   const cta = active ? button(openUrl, "Open Sing with Amma") : button(track("/pay", campaign, "subscribe"), "Start singing");
   const intro = "Here is what’s new in Sing with Amma. Everything below is live in the app today.";
-  const tryLine = favorite
+  const songLinkHtml = (song) => `<a href="${escapeHtml(song.url)}" style="color:#9a3f1c;">${escapeHtml(song.title)}</a>`;
+  const tryLine = !favorite && viewed.length
+    ? `<p style="margin:0 0 24px;font-size:15px;line-height:1.7;color:#65594e;">Try it on the ${viewed.length === 1 ? "bhajan" : "bhajans"} you open most: ${viewed.map(songLinkHtml).join(" · ")}.</p>`
+    : favorite
     ? `<p style="margin:0 0 24px;font-size:15px;line-height:1.7;color:#65594e;">Try it on one of your favorites: <a href="${escapeHtml(favorite.url)}" style="color:#9a3f1c;">${escapeHtml(favorite.title)}</a>${
         favorite.highlights.length ? ` (${favorite.highlights.slice(0, 3).map(escapeHtml).join(" · ")})` : ""
       }.</p>`
@@ -311,7 +363,13 @@ ${
   });
   const text = `${title}\n\n${name ? `Dear ${name},` : "Dear friend,"}\n\n${intro}\n\n${videoText()}${list
     .map((f) => `- ${f.title}: ${f.body}`)
-    .join("\n")}${favorite ? `\n\nTry it on one of your favorites, ${favorite.title}: ${favorite.url}` : ""}\n\n${
+    .join("\n")}${
+    favorite
+      ? `\n\nTry it on one of your favorites, ${favorite.title}: ${favorite.url}`
+      : viewed.length
+        ? `\n\nTry it on the ${viewed.length === 1 ? "bhajan" : "bhajans"} you open most:\n${viewed.map((v) => `- ${v.title}: ${v.url}`).join("\n")}`
+        : ""
+  }\n\n${
     active ? `Open the app: ${openUrl}` : `Start singing: ${track("/pay", campaign, "subscribe")}`
   }${textFooter(reason, postalAddress, unsubscribeUrl)}`;
   return {
@@ -380,6 +438,8 @@ module.exports = {
   titleCase,
   songHighlights,
   resolveFavorites,
+  resolveViewed,
+  resolveSongs,
   features,
   indexStats,
   renderWinback,
