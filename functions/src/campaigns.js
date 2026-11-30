@@ -380,17 +380,29 @@ ${
 }
 
 const FROM = { email: "no-reply@withamma.com", name: "Sing with Amma" };
+// The monthly note comes from Harsh; replies go to SUPPORT (his inbox).
+const FOUNDER = { email: "no-reply@withamma.com", name: "Harsh from Sing with Amma" };
+
+/**
+ * Monthly founder note: a short plain-text email (no HTML, no images) written
+ * by scripts/monthly-news.cjs. `body` is the text between greeting and sign-off.
+ */
+function renderNews({ name, subject, body, postalAddress, unsubscribeUrl }) {
+  const reason = "You’re receiving this because you have a Sing with Amma account.";
+  const text = `${name ? `Hi ${name},` : "Hi,"}\n\n${String(body).trim()}\n\nHarsh\nSing with Amma · ${ORIGIN}${`\n\n${reason}\nUnsubscribe: ${unsubscribeUrl || `reply with "unsubscribe" or write to ${SUPPORT}`}${(postalAddress ?? POSTAL_ADDRESS) ? `\n${postalAddress ?? POSTAL_ADDRESS}` : ""}`}`;
+  return { subject, text, html: null };
+}
 
 /**
  * One recipient's email, provider-neutral. With an https unsubscribe URL the
  * headers allow RFC 8058 one-click unsubscribe (Gmail/Yahoo show a button).
  */
-function emailMessage({ email, name, rendered, campaign, unsubscribeUrl }) {
+function emailMessage({ email, name, rendered, campaign, unsubscribeUrl, from = FROM }) {
   const targets = [unsubscribeUrl, unsubscribeMailto()].filter(Boolean).map((u) => `<${u}>`);
   const headers = { "List-Unsubscribe": targets.join(", ") };
   if (unsubscribeUrl) headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
   return {
-    from: FROM,
+    from,
     replyTo: { email: SUPPORT, name: "Sing with Amma" },
     to: { email, name: name || "" },
     subject: rendered.subject,
@@ -407,7 +419,7 @@ const toMailjet = (m) => ({
   ReplyTo: { Email: m.replyTo.email, Name: m.replyTo.name },
   To: [{ Email: m.to.email, Name: m.to.name || m.to.email }],
   Subject: m.subject,
-  HTMLPart: m.html,
+  ...(m.html ? { HTMLPart: m.html } : {}),
   TextPart: m.text,
   CustomCampaign: m.campaign,
   Headers: m.headers,
@@ -425,7 +437,10 @@ const toSes = (m, { configurationSet } = {}) => ({
   Content: {
     Simple: {
       Subject: { Data: m.subject, Charset: "UTF-8" },
-      Body: { Html: { Data: m.html, Charset: "UTF-8" }, Text: { Data: m.text, Charset: "UTF-8" } },
+      Body: {
+        ...(m.html ? { Html: { Data: m.html, Charset: "UTF-8" } } : {}),
+        Text: { Data: m.text, Charset: "UTF-8" },
+      },
       Headers: Object.entries(m.headers).map(([Name, Value]) => ({ Name, Value })),
     },
   },
@@ -444,6 +459,8 @@ module.exports = {
   indexStats,
   renderWinback,
   renderFeatures,
+  renderNews,
+  FOUNDER,
   emailMessage,
   toMailjet,
   toSes,

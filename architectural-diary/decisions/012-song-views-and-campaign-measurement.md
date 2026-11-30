@@ -34,6 +34,14 @@ also needed a way to tell whether they work, without exporting personal data.
   so "opted out" means a sent recipient who opted out at or after their send.
   "Renewed" uses the dashboard's deduplicated live, non-manual purchases.
 
+- **Monthly founder note is drafted, never sent, by its script.**
+  `scripts/monthly-news.cjs` builds a plain-text draft from last month's
+  user-facing feat/fix commit subjects (ranked by app files touched, with a
+  bump for subjects carrying a count), and runs the features campaign as a dry
+  run. The campaign id names the send month (`features-2026-12` covers
+  November) so it never shares claims with the original feature-list email.
+  Sending stays a separate, explicit `send-campaign.cjs --news=... --send --yes`.
+
 ## Rejected alternatives
 
 - Counting in GA4 only: campaigns read Firebase server-side and need per-account
@@ -44,6 +52,8 @@ also needed a way to tell whether they work, without exporting personal data.
 - Keeping failed claims in `campaignLog` with a "failed" status: every
   reader of the claim (reruns, the tick's remaining count) would need to learn
   to treat it as unclaimed; a separate node can't cause a skipped or repeated send.
+- Writing the monthly note with an LLM: adds a key and nondeterminism to a
+  script that should be cheap to rerun; the draft is meant to be edited.
 - Tracking pixels / click tracking for campaign attribution: not needed for the
   30-day renewal question and adds personal tracking.
 

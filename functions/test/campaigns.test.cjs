@@ -144,3 +144,17 @@ test("emails name the most-viewed songs when someone has no favorites", () => {
   assert.match(winback.text, /The 2 bhajans you opened most are still here/);
   assert.doesNotMatch(winback.html, /You saved|in <a[^>]*>My Favorites/);
 });
+
+test("the monthly note is plain text from Harsh with the unsubscribe link and postal address", () => {
+  const news = c.renderNews({ name: "Uma", subject: "What's new", body: "New:\n- Musician mode.", unsubscribeUrl: "https://x.test/u?u=1&t=2" });
+  assert.equal(news.html, null);
+  assert.match(news.text, /^Hi Uma,\n\nNew:\n- Musician mode\.\n\nHarsh\nSing with Amma/);
+  assert.match(news.text, /Unsubscribe: https:\/\/x\.test\/u\?u=1&t=2\n/);
+  assert.match(news.text, new RegExp(c.POSTAL_ADDRESS));
+  const message = c.emailMessage({ email: "a@b.c", rendered: news, campaign: "features-2026-12", unsubscribeUrl: "https://x.test/u", from: c.FOUNDER });
+  assert.equal(message.from.name, "Harsh from Sing with Amma");
+  const ses = c.toSes(message);
+  assert.equal(ses.Content.Simple.Body.Html, undefined);
+  assert.equal(ses.Content.Simple.Body.Text.Data, news.text);
+  assert.equal("HTMLPart" in c.toMailjet(message), false);
+});
