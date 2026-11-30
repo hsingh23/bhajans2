@@ -26,6 +26,7 @@ const musicPillText = (entry, music, myKey) => {
 import { track } from "./analytics";
 import { amazonTrackUrl } from "./amazon";
 import { rememberOpened } from "./engagement";
+import { useSongView } from "./songViews";
 
 const InvertiblePdfComponent = memo(InvertiblePDF);
 const HEADER_AUTO_HIDE_MS = 3000;
@@ -250,6 +251,9 @@ const RenderPage = ({ bhajans = {}, renderFavorite }) => {
       });
     }
   }, [name, isSheetMusic, locationParam, initialPage, bhajans, id]);
+
+  // A song open for 30 s counts as a view (songViews/<uid>), for the campaign emails.
+  useSongView(name);
 
   // Keep "recently opened" pointing at the page being read, for resuming later.
   useEffect(() => {

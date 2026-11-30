@@ -5,7 +5,9 @@
 //
 // Modes (default --dry-run, which sends nothing):
 //   --dry-run          count recipients, write previews + a recipient list to --out
-//   --to-me[=N]        send up to N (default 6) emails, one per segment/favorites variant, to OPERATOR only
+//   --to-me[=N]        send up to N (default 6) emails, one per segment/songs variant, to OPERATOR only
+//                      (variants: <segment>-favorites | -viewed (no favorites, most-opened songs) | -no-favorites)
+//   --only=<text>      with --to-me: only variants whose key contains <text>, e.g. --only=viewed
 //   --send --yes       send for real
 // Options:
 //   --via=ses|mailjet      provider (default ses, AWS profile bhajans-mailer, us-east-1)
@@ -61,6 +63,7 @@ function parseArgs(argv) {
     else if (key === "postal-address") opts.postalAddress = value;
     else if (key === "skip-manual") opts.skipManual = true;
     else if (key === "via") opts.via = value;
+    else if (key === "only") opts.only = value;
     else if (key === "rate") opts.rate = Number(value);
     else throw new Error(`Unknown option --${key}`);
   }
@@ -118,9 +121,10 @@ const longDate = (ms) =>
   new Date(ms).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
 async function buildRecipients(opts, db, now) {
-  const [paid, favorites, admins, optOut, claimed] = await Promise.all([
+  const [paid, favorites, views, admins, optOut, claimed] = await Promise.all([
     read(db, "paid"),
     read(db, "favorites"),
+    read(db, "songViews"),
     read(db, "admin"),
     read(db, "emailOptOut"),
     read(db, `campaignLog/${opts.id}`),
@@ -160,7 +164,9 @@ async function buildRecipients(opts, db, now) {
     const record = paid[uid];
     const expiresOn = Number(record?.expiresOn);
     const active = Number.isFinite(expiresOn) && expiresOn > now;
-    const favs = campaigns.resolveFavorites(favorites[uid], bhajans, music, { campaign: opts.id });
+    // Favorites, or with none the 3 songs they opened most (songViews, 30 s = a view).
+    const favs = campaigns.resolveSongs({ favorites: favorites[uid], views: views[uid] }, bhajans, music, { campaign: opts.id });
+    const songs = favs.source === "viewed" ? "viewed" : favs.total ? "favorites" : "none";
     const name = firstName(user, record);
     const render = (link) =>
       opts.kind === "winback"
@@ -169,7 +175,8 @@ async function buildRecipients(opts, db, now) {
             name,
             active,
             validUntil: active ? longDate(expiresOn) : null,
-            favorite: favs.songs[0],
+            favorite: favs.source === "favorites" ? favs.songs[0] : undefined,
+            viewed: favs.source === "viewed" ? favs.songs : [],
             stats,
             campaign: opts.id,
             postalAddress: opts.postalAddress,
@@ -181,7 +188,7 @@ async function buildRecipients(opts, db, now) {
       opts.kind === "winback"
         ? now - expiresOn <= 90 * DAY ? "lapsed <90d" : now - expiresOn <= 365 * DAY ? "lapsed 90d-1y" : "lapsed >1y"
         : !record ? "never paid" : active ? "active" : "lapsed";
-    recipients.push({ uid, email, name, segment, expiresOn, favorites: favs.total, manual: !!record?.manual, rendered, render, link });
+    recipients.push({ uid, email, name, segment, expiresOn, favorites: favs.source === "favorites" ? favs.total : 0, songs, manual: !!record?.manual, rendered, render, link });
   }
   // Most recent lapsers first: they are likeliest to come back, and a capped run reaches them first.
   recipients.sort((a, b) => (b.expiresOn || 0) - (a.expiresOn || 0));
@@ -216,14 +223,18 @@ function sesSender(opts) {
   };
 }
 
+// Review variants: each segment with favorites, with only viewed songs, and with neither.
+const variantKey = (r) => `${r.segment}-${r.songs === "favorites" ? "favorites" : r.songs === "viewed" ? "viewed" : "no-favorites"}`;
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function summarize(opts, recipients, skipped, stats) {
   const bySegment = {};
   for (const r of recipients) {
-    const row = (bySegment[r.segment] ||= { recipients: 0, withFavorites: 0, manualGrant: 0 });
+    const row = (bySegment[r.segment] ||= { recipients: 0, withFavorites: 0, viewedNoFavorites: 0, manualGrant: 0 });
     row.recipients += 1;
-    if (r.favorites) row.withFavorites += 1;
+    if (r.songs === "favorites") row.withFavorites += 1;
+    if (r.songs === "viewed") row.viewedNoFavorites += 1;
     if (r.manual) row.manualGrant += 1;
   }
   return { campaign: opts.id, kind: opts.kind, audience: opts.kind === "features" ? opts.audience : "lapsed 7+ days", recipients: recipients.length, bySegment, skipped, indexStats: stats, mailjetFreeTierDays: Math.ceil(recipients.length / 180) };
@@ -236,12 +247,12 @@ function writeDryRun(opts, recipients, summary) {
   const csv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   write(
     "recipients.csv",
-    ["uid,email,segment,favorites,subject", ...recipients.map((r) => [r.uid, r.email, r.segment, r.favorites, r.rendered.subject].map(csv).join(","))].join("\n"),
+    ["uid,email,segment,favorites,songs,subject", ...recipients.map((r) => [r.uid, r.email, r.segment, r.favorites, r.songs, r.rendered.subject].map(csv).join(","))].join("\n"),
   );
-  // One preview per segment with favorites, and one without, for review.
+  // One preview per segment and songs variant, for review.
   const picks = new Map();
   for (const r of recipients) {
-    const key = `${r.segment}-${r.favorites ? "favorites" : "no-favorites"}`;
+    const key = variantKey(r);
     if (!picks.has(key)) picks.set(key, r);
   }
   for (const [key, r] of picks) write(`preview-${key.replace(/[^a-z0-9-]+/gi, "_")}.html`, r.rendered.html);
@@ -267,19 +278,21 @@ async function main() {
   const send = opts.via === "ses" ? sesSender(opts) : mailjetSender();
 
   if (opts.mode === "to-me") {
-    // One email per segment, with and without favorites, so every variant gets reviewed.
+    // One email per segment and songs variant, so every variant gets reviewed.
     const picks = new Map();
     for (const r of recipients) {
-      const key = `${r.segment}-${r.favorites ? "favorites" : "no-favorites"}`;
+      const key = variantKey(r);
       if (!picks.has(key)) picks.set(key, r);
     }
     // The unsubscribe link in a test points at a test uid, never the real subscriber's.
     const testLink = unsubscribeUrl("campaign-test", opts.secret);
     let ok = 0;
-    for (const r of [...picks.values()].slice(0, opts.toMe)) {
+    const chosen = [...picks].filter(([key]) => !opts.only || key.includes(opts.only)).map(([, r]) => r);
+    if (!chosen.length) console.log(`No recipient matches variant "${opts.only}".`);
+    for (const r of chosen.slice(0, opts.toMe)) {
       const rendered = r.render(testLink);
       const message = campaigns.emailMessage({ ...OPERATOR, rendered, campaign: `${opts.id}-test`, unsubscribeUrl: testLink });
-      message.subject = `[TEST ${opts.via} ${r.segment}${r.favorites ? "" : ", no favorites"}] ${message.subject}`;
+      message.subject = `[TEST ${opts.via} ${r.segment}${r.songs === "favorites" ? "" : r.songs === "viewed" ? ", viewed songs, no favorites" : ", no favorites"}] ${message.subject}`;
       try {
         await send(message);
         ok += 1;
