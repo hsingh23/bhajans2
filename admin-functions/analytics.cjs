@@ -171,6 +171,66 @@ function summarizeRetention(snapshots, now) {
   }
   return result;
 }
+// Per email campaign: sent, failed, opted out and renewed within 30 days of the
+// send. Counts only; no account identifiers leave this function.
+//   campaignLog/<id>/<uid> = { at, status: "sending" | "sent" }   (claims, send-campaign.cjs)
+//   campaignFailures/<id>/<uid> = { at }   last attempt refused by the provider
+//   emailOptOut/<uid> = { at }            opted out of all campaign email
+// Opted out: a sent recipient whose opt-out is at or after their send.
+// Renewed: a sent recipient with a deduplicated live, non-manual purchase in
+// (send, send + 30 days]. Failed: refused and not sent on a later attempt.
+function summarizeCampaigns(
+  { campaignLog = {}, campaignFailures = {}, optOut = {}, purchasesByUser = new Map() },
+  now,
+) {
+  const ids = [
+    ...new Set([...Object.keys(campaignLog || {}), ...Object.keys(campaignFailures || {})]),
+  ].sort();
+  return ids.map((id) => {
+    const claims = entries(campaignLog[id]);
+    let sent = 0,
+      pending = 0,
+      optedOut = 0,
+      renewed = 0,
+      first = null,
+      last = null;
+    const sentUids = new Set();
+    for (const [uid, claim] of claims) {
+      if (claim?.status !== "sent") {
+        pending++;
+        continue;
+      }
+      sent++;
+      sentUids.add(uid);
+      const at = timestamp(claim.at);
+      if (at === null) continue;
+      first = first === null ? at : Math.min(first, at);
+      last = last === null ? at : Math.max(last, at);
+      const out = timestamp(optOut?.[uid]?.at);
+      if (out !== null && out >= at) optedOut++;
+      if (
+        (purchasesByUser.get(uid) || []).some(
+          (p) => p.paidOn > at && p.paidOn <= at + 30 * DAY,
+        )
+      )
+        renewed++;
+    }
+    const failed = entries(campaignFailures[id]).filter(
+      ([uid]) => !sentUids.has(uid),
+    ).length;
+    return {
+      id,
+      sent,
+      failed,
+      pending,
+      optedOut,
+      renewed30: renewed,
+      firstSentOn: first,
+      lastSentOn: last,
+      renewalWindowComplete: last !== null && last + 30 * DAY <= now,
+    };
+  });
+}
 function aggregateDashboard(
   {
     paid = {},
@@ -178,6 +238,9 @@ function aggregateDashboard(
     favorites = {},
     events = {},
     snapshots = {},
+    campaignLog = {},
+    campaignFailures = {},
+    optOut = {},
   } = {},
   now = Date.now(),
 ) {
@@ -439,6 +502,10 @@ function aggregateDashboard(
       .sort((a, b) => b.count - a.count),
     retention: summarizeRetention(snapshots, now),
     lapseObservations,
+    campaigns: summarizeCampaigns(
+      { campaignLog, campaignFailures, optOut, purchasesByUser: byUser },
+      now,
+    ),
   };
 }
 // An allowlist keeps addresses, names, payer emails and order-status tokens out of
@@ -505,6 +572,7 @@ function createSnapshot(paid, favorites, now) {
 }
 module.exports = {
   aggregateDashboard,
+  summarizeCampaigns,
   normalizePayment,
   summarizeRetention,
   paymentEvidence,

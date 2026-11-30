@@ -13,6 +13,9 @@ through the present.
 
 ## 2026-11-29
 
+- **feat: email campaigns card on /admin/analytics**
+  - Per campaign id: sent, failed, opted out after the send, and renewed within 30 days of the send, computed server-side in `getSalesDashboard` from the send log and the deduplicated purchases. Counts only, no emails, names or UIDs.
+  - `send-campaign.cjs` now records refused sends at `campaignFailures/<id>/<uid>` (cleared when a later run delivers). `preview-sales-dashboard.mjs` reads the campaign inputs and has `--demo-campaigns`.
 - **feat: count 30-second song views and use them when someone has no favorites**
   - A song whose lyrics or sheet music stays open for 30 seconds of visible time (hidden-tab time doesn't count; page turns don't restart it) adds 1 to `songViews/<uid>/<song name>`, for signed-in accounts only.
   - `database.rules.json` lets an account read its own counts and add exactly 1 at a time; other accounts and signed-out visitors can't read or write them. `bun run test:rules` checks this on the local emulator.

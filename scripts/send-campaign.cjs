@@ -20,7 +20,9 @@
 //   --skip-manual          leave out accounts an admin granted by hand (paid/<uid>/manual)
 //
 // Every real send is claimed at campaignLog/<id>/<uid> first, so reruns continue
-// where the last run stopped and nobody gets the same campaign twice. Opt-outs live
+// where the last run stopped and nobody gets the same campaign twice. A send the
+// provider refuses releases the claim and is noted at campaignFailures/<id>/<uid>
+// (cleared once a later run delivers it), for the admin analytics campaign card. Opt-outs live
 // at emailOptOut/<uid>, written by the one-click unsubscribe function
 // (functions/src/unsubscribe.js), and are always skipped. Links are signed with
 // UNSUBSCRIBE_SECRET from functions/.env.local (same value as the Firebase secret).
@@ -322,6 +324,11 @@ async function main() {
       // The provider refused it, so nobody got it: release the claim for a later run.
       failed += 1;
       await ref.remove().catch((e) => console.error(`Could not release claim for ${r.uid}: ${e.message}`));
+      // Kept for the admin analytics campaign card (failed = refused and not sent later).
+      await db
+        .ref(`campaignFailures/${opts.id}/${r.uid}`)
+        .set({ at: Date.now(), via: opts.via, error: String(error.name || "Error").slice(0, 60) })
+        .catch((e) => console.error(`Could not record the failure for ${r.uid}: ${e.message}`));
       console.error(`Send failed for ${r.uid}: ${error.name || ""} ${error.message}`);
       if (/Throttl|MaxSendRate|Daily message quota/i.test(`${error.name} ${error.message}`)) {
         console.error("Provider quota reached; stopping. Rerun later to continue.");
@@ -336,6 +343,7 @@ async function main() {
     await ref
       .set({ at: Date.now(), status: "sent", via: opts.via, messageId: messageId || "" })
       .catch((e) => console.error(`Sent to ${r.uid} but could not record it (claim kept): ${e.message}`));
+    await db.ref(`campaignFailures/${opts.id}/${r.uid}`).remove().catch(() => {});
     if ((sent + failed) % 50 === 0) console.log(`Progress: ${sent} sent, ${failed} failed of ${queue.length}`);
     await sleep(Math.max(0, gap - (Date.now() - started)));
   }

@@ -154,3 +154,38 @@ it("loads protected data and supports refresh", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Refresh data" }));
   await waitFor(() => expect(getSalesDashboard).toHaveBeenCalledTimes(2));
 });
+it("campaigns card shows sent, failed, opted out and 30-day renewals per campaign", () => {
+  const withCampaigns = {
+    ...data,
+    campaigns: [
+      {
+        id: "winback-2026-11",
+        sent: 200,
+        failed: 3,
+        pending: 1,
+        optedOut: 4,
+        renewed30: 10,
+        firstSentOn: Date.UTC(2026, 10, 1),
+        lastSentOn: Date.UTC(2026, 10, 2),
+        renewalWindowComplete: false,
+      },
+    ],
+  };
+  render(<SalesDashboardView data={withCampaigns} />);
+  fireEvent.click(screen.getByRole("tab", { name: "Retention & engagement" }));
+  const card = screen.getByTestId("campaigns-card");
+  expect(card).toHaveTextContent("winback-2026-11");
+  expect(card).toHaveTextContent("200");
+  expect(card).toHaveTextContent("3");
+  expect(card).toHaveTextContent("1 unconfirmed");
+  expect(card).toHaveTextContent("4 · 2%");
+  expect(card).toHaveTextContent("10 · 5%");
+  expect(card).toHaveTextContent("window open");
+});
+it("campaigns card says so when nothing has been sent", () => {
+  render(<SalesDashboardView data={data} />);
+  fireEvent.click(screen.getByRole("tab", { name: "Retention & engagement" }));
+  expect(screen.getByTestId("campaigns-card")).toHaveTextContent(
+    "No campaign emails have been sent yet.",
+  );
+});
