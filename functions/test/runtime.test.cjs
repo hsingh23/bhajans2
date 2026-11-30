@@ -7,6 +7,7 @@ test("actual production modules load and expose all payment handlers and mail fu
     "manuallyAddUser",
     "paidNotification",
     "shopifyWebhook",
+    "unsubscribe",
   ]) {
     assert.equal(typeof handlers[name], "function");
     assert.equal(

@@ -1,0 +1,1 @@
+In a song's details, the For musicians section shows its scale and rhythm for the instrument you play: voice, piano, guitar, ukulele, bansuri, flute or tabla. Use the plus and minus buttons to move it to your key. These details are worked out automatically, so a few may be approximate.

@@ -11,6 +11,12 @@ through the present.
 > 188 of 228 messages were improved; commit hashes before that date are stale.
 > A pre-rewrite backup exists locally at `backup/pre-docs-20260908`.
 
+## 2026-11-16
+
+- **fix: restore sheet music for 30 songs whose sharp-key PDFs returned 404** (S3 only, no code change)
+  - The 2019 originals were uploaded with a literal `#` in the name (`AdiSrstiILopamaF#mo.pdf`), but the index links the `sharp` spelling (`AdiSrstiILopamaFsharpmo.pdf`), which did not exist in `s3://singwithamma/sheetmusic/`.
+  - Copied the 29 `#` files to their `sharp` names (same bytes, `application/pdf`, year-long immutable cache) and set `public-read`: objects in this bucket are public by per-object ACL, so a plain copy returns 403. Both names are kept.
+
 ## 2026-09-19
 
 - **feat: add protected sales and engagement analytics**

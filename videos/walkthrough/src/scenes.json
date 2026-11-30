@@ -1,0 +1,237 @@
+[
+  {
+    "id": "intro",
+    "clip": "home",
+    "eyebrow": "Welcome",
+    "title": "Sing with Amma",
+    "accent": "a quick tour",
+    "points": [
+      "Find any bhajan",
+      "Read the lyrics",
+      "Sing along"
+    ],
+    "vo": "[warmly] Welcome to Sing with Amma, where you can find any of Amma's bhajans, read the lyrics, and sing along. Let's take a quick tour of everything the app can do."
+  },
+  {
+    "id": "search",
+    "clip": "search",
+    "eyebrow": "Search",
+    "title": "Spell it",
+    "accent": "your way",
+    "points": [
+      "gopaala govinda krishna",
+      "1980s · a year or decade",
+      "vol5-69 · a book and page"
+    ],
+    "vo": "Start typing in the search box. Your spelling doesn't need to be perfect: other ways of writing a name, like gopaala with two A's, still find the right song. You can also search by year or decade, like the nineteen eighties, or by book and page, like volume five, page sixty-nine."
+  },
+  {
+    "id": "filters",
+    "clip": "filters",
+    "eyebrow": "Filter",
+    "title": "Narrow it",
+    "accent": "down",
+    "points": [
+      "Tap a deity or language tag",
+      "Or use the Deity and Language menus",
+      "Clear shows everything again"
+    ],
+    "vo": "To narrow the list, tap a colored tag on any song to see only that deity or language, or choose from the Deity and Language menus. Tap Clear to see everything again."
+  },
+  {
+    "id": "info",
+    "clip": "info",
+    "to": "sample",
+    "eyebrow": "Song details",
+    "title": "Everything about",
+    "accent": "a song",
+    "points": [
+      "Books and pages",
+      "Sheet music by key",
+      "Samples · buy link · year"
+    ],
+    "vo": "Tap the info button to see a song's details: the books and pages it's in, sheet music in each available key, song samples, a link to buy Amma's recording, and the year it was first sung."
+  },
+  {
+    "id": "samples",
+    "clip": "info",
+    "from": "sample",
+    "eyebrow": "About samples",
+    "title": "A taste,",
+    "accent": "not the whole song",
+    "points": [
+      "Short excerpts of the recording",
+      "Get a feel for the melody and rhythm",
+      "Hear how the tabla brings it to a close"
+    ],
+    "sampleAudio": true,
+    "vo": "A quick note about samples. They're short excerpts, not the whole song. Use them to get a feel for the melody and the rhythm, and to hear how the tabla brings the song to its close."
+  },
+  {
+    "id": "favorites",
+    "clip": "favorites",
+    "eyebrow": "Favorites",
+    "title": "Keep the ones",
+    "accent": "you love",
+    "points": [
+      "Tap the heart",
+      "Find them under Favorites",
+      "Synced when you're signed in"
+    ],
+    "vo": "Tap the heart to save a song to your favorites. You'll find them all under the Favorites tab, and when you're signed in, they follow you to all your devices."
+  },
+  {
+    "id": "lyrics",
+    "clip": "lyrics",
+    "eyebrow": "Lyrics",
+    "title": "Opens on",
+    "accent": "the right page",
+    "points": [
+      "Tap the song name",
+      "Arrows turn the page",
+      "The top bar tucks away"
+    ],
+    "vo": "Tap a song's name to open the lyrics, right on the page where it begins. Tap the arrows at the edges to turn pages, or use the arrow keys on a computer. On a phone, the top bar tucks away so the lyrics fill the screen. Tap the small arrow at the top to bring it back."
+  },
+  {
+    "id": "dark",
+    "clip": "dark",
+    "eyebrow": "Dark mode",
+    "title": "Easy on",
+    "accent": "the eyes",
+    "points": [
+      "Tap the moon for dark mode",
+      "Lyrics turn light on dark",
+      "Or follow your device"
+    ],
+    "vo": "Singing in a dim room? Tap the moon button for dark mode, and the lyrics turn light on dark. Tap again to follow your device's setting."
+  },
+  {
+    "id": "musician",
+    "clip": "musician",
+    "eyebrow": "Musician mode",
+    "title": "Key, raga",
+    "accent": "and taal",
+    "points": [
+      "Tap the music note to turn it on",
+      "Music filters: key, raga, taal, tempo",
+      "Search a raga, like Mohanam"
+    ],
+    "vo": "Musicians, tap the music note at the top to turn on musician mode. Every song now shows its key, raga and taal. Open Music filters to find songs by key, raga, taal or tempo, or simply search for a raga, like Mohanam."
+  },
+  {
+    "id": "musicianDetails",
+    "clip": "musicianDetails",
+    "eyebrow": "For musicians",
+    "title": "Your instrument,",
+    "accent": "your key",
+    "points": [
+      "Voice · piano · guitar · ukulele",
+      "Bansuri · flute · tabla",
+      "Plus and minus change the key"
+    ],
+    "vo": "In a song's details, the For musicians section shows its scale and rhythm for the instrument you play: voice, piano, guitar, ukulele, bansuri, flute or tabla. Use the plus and minus buttons to move it to your key. These details are worked out automatically, so a few may be approximate."
+  },
+  {
+    "id": "sheet",
+    "clip": "sheet",
+    "eyebrow": "Sheet music",
+    "title": "In the key",
+    "accent": "you sing",
+    "points": [
+      "Tap the music note on a song",
+      "Plus and minus, or pick a key",
+      "The marked key is the recording's"
+    ],
+    "vo": "Tap the music note on a song to open its sheet music. Use plus and minus to change the key, or pick one from the menu. In musician mode, the marked key is the one the recording is sung in, and the app remembers your choice for next time."
+  },
+  {
+    "id": "continue",
+    "clip": "continue",
+    "eyebrow": "Home screen",
+    "title": "Pick up where",
+    "accent": "you left off",
+    "points": [
+      "Your recent songs, on the same page",
+      "A bhajan of the day, picked for you"
+    ],
+    "vo": "Back on the home screen, Continue where you left off reopens your recent songs on the very page you were reading, and Bhajan of the day picks something new for you each day."
+  },
+  {
+    "id": "report",
+    "clip": "report",
+    "eyebrow": "Help us improve",
+    "title": "Spot a",
+    "accent": "mistake?",
+    "points": [
+      "Wrong page, typo, or missing bhajan",
+      "Tap Report a bhajan problem"
+    ],
+    "vo": "Spot a wrong page, a typo, or a missing bhajan? Tap Report a bhajan problem at the bottom of the list, and let us know."
+  },
+  {
+    "id": "signin",
+    "clip": "signin",
+    "eyebrow": "Sign in",
+    "title": "No password",
+    "accent": "needed",
+    "points": [
+      "Enter your email",
+      "Tap Send Magic Link",
+      "Open the link in your inbox"
+    ],
+    "vo": "To read the lyrics, sign in with your email. The easiest way is a magic link: enter your email, tap Send Magic Link, and open the link we email you. No password needed. Prefer a password? Tap Use Password instead."
+  },
+  {
+    "id": "reset",
+    "clip": "reset",
+    "eyebrow": "Password reset · step 1",
+    "title": "Forgot your",
+    "accent": "password?",
+    "points": [
+      "Tap Use Password instead",
+      "Enter your email",
+      "Tap Forgot Password?"
+    ],
+    "vo": "Forgot your password? On the password screen, enter your email, and tap Forgot Password."
+  },
+  {
+    "id": "email",
+    "clip": "email",
+    "eyebrow": "Password reset · step 2",
+    "title": "Check",
+    "accent": "your inbox",
+    "points": [
+      "Tap Choose a new password",
+      "Set your new password",
+      "Sign in with it"
+    ],
+    "vo": "You'll get an email from Sing with Amma. Tap Choose a new password, set your new password, and then sign in with it. The link expires in an hour, and you can always sign in with a magic link instead."
+  },
+  {
+    "id": "offline",
+    "clip": "home",
+    "eyebrow": "On your phone",
+    "title": "Add it to your",
+    "accent": "home screen",
+    "points": [
+      "Use your browser's Share or menu button",
+      "Lyrics books are saved on your device",
+      "Keep singing offline"
+    ],
+    "vo": "Add Sing with Amma to your home screen from your browser's share or menu button. The app saves the lyrics books on your device, so you can keep singing even when you're offline."
+  },
+  {
+    "id": "pay",
+    "clip": "pay",
+    "eyebrow": "Membership",
+    "title": "Support",
+    "accent": "a good cause",
+    "points": [
+      "Proceeds go to Embracing the World",
+      "Check out with the same email",
+      "Activation takes up to two business days"
+    ],
+    "vo": "Membership is a small yearly contribution, and all of it, apart from taxes and payment fees, goes to the Embracing the World nonprofit. Sign in, choose a plan on this page, and check out with the same email address. Accounts are activated by hand, so please allow up to two business days. Thank you, and happy singing!"
+  }
+]

@@ -1,0 +1,1 @@
+Musicians, tap the music note at the top to turn on musician mode. Every song now shows its key, raga and taal. Open Music filters to find songs by key, raga, taal or tempo, or simply search for a raga, like Mohanam.

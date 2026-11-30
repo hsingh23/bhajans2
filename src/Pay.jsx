@@ -11,7 +11,10 @@ export const PLANS = [
   { variant: "37277000827044", plan: "10 years", label: "10 Years", value: 50 },
 ];
 
-const startCheckout = ({ variant, plan, value }, uid) => {
+// A tour of every feature (made in videos/walkthrough), hosted on Loom.
+export const WALKTHROUGH_EMBED_URL = "https://www.loom.com/embed/d9be94b7be4d4e68871184b82ceab440";
+
+const startCheckout =({ variant, plan, value }, uid) => {
   track("begin_checkout", {
     plan,
     value,
@@ -72,14 +75,15 @@ expiresOn: ${expiresOn}`);
           </p>
         )}
 
-        <iframe
-          width='100%'
-          height='500'
-          src='https://www.youtube.com/embed/Wm5Nc3tR_kI'
-          title='YouTube video player'
-          frameBorder='0'
-          allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
-          allowFullScreen></iframe>
+        <h2 className='pay-video-title'>How to use Sing with Amma</h2>
+        <div className='pay-video'>
+          <iframe
+            src={WALKTHROUGH_EMBED_URL}
+            title='Sing with Amma walkthrough video'
+            loading='lazy'
+            allow='fullscreen; picture-in-picture'
+            allowFullScreen></iframe>
+        </div>
 
         <p>
           <strong>

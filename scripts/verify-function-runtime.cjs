@@ -11,6 +11,7 @@ const expectedNames = [
   "getSalesDashboard",
   "archiveDashboardPayment",
   "captureDashboardSnapshot",
+  "unsubscribe",
 ];
 const deployed = JSON.parse(
   execFileSync(
