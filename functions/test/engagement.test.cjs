@@ -199,6 +199,11 @@ test("year in songs: top 3 by views with tracked lyrics links, and the favorites
   assert.equal(year.favorites, 2);
 });
 
+test("year in songs gives up after the timeout so a claimed reminder still goes out", async () => {
+  const year = await yearInSongs("u1", { db: fakeDb({}), loadIndex: () => new Promise(() => {}), timeoutMs: 20 });
+  assert.equal(year, null);
+});
+
 test("year in songs returns null (plain reminder) when the index can't load", async () => {
   const year = await yearInSongs("u1", { db: fakeDb({}), loadIndex: async () => { throw new Error("offline"); } });
   assert.equal(year, null);

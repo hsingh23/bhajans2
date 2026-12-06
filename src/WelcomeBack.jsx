@@ -38,12 +38,16 @@ const WelcomeBack = ({ uid, name, load = loadFirebase, index = loadIndex }) => {
           console.warn(`Could not load ${path.split("/")[0]}`, error);
           return null;
         });
-    Promise.all([own(`songViews/${uid}`), own(`favorites/${uid}`), index().catch(() => [])]).then(
-      ([views, remoteFavorites, bhajans]) => {
-        if (cancelled) return;
-        setData({ views: views || {}, favorites: { ...localFavorites(), ...(remoteFavorites || {}) }, bhajans: bhajans || [] });
-      },
-    );
+    // One read at a time: checkRefOnce takes the database offline when each
+    // read finishes, which would cut off a second read still in flight.
+    (async () => {
+      const bhajans = index().catch(() => []);
+      const views = await own(`songViews/${uid}`);
+      const remoteFavorites = await own(`favorites/${uid}`);
+      const list = await bhajans;
+      if (cancelled) return;
+      setData({ views: views || {}, favorites: { ...localFavorites(), ...(remoteFavorites || {}) }, bhajans: list || [] });
+    })();
     return () => {
       cancelled = true;
     };

@@ -299,9 +299,13 @@ ${favLine ? `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#655
  * year-in-songs copy goes out; otherwise the plain reminder.
  */
 async function renewalReminderEmail({ email, name, daysLeft, validUntil, apiKey, year }) {
-  const { subject, html, text } =
-    (year && renderRenewalYearInSongs({ name, daysLeft, validUntil, year })) ||
-    renderRenewalReminder({ name, daysLeft, validUntil });
+  let personal = null;
+  try {
+    personal = year && renderRenewalYearInSongs({ name, daysLeft, validUntil, year });
+  } catch {
+    // Bad data must not block the reminder: send the plain copy.
+  }
+  const { subject, html, text } = personal || renderRenewalReminder({ name, daysLeft, validUntil });
   const response = await fetch("https://api.mailjet.com/v3.1/send", {
     method: "POST",
     headers: { Authorization: apiKey, "Content-Type": "application/json" },

@@ -112,6 +112,8 @@ const YEAR_IN_SONGS_ENABLED = false;
 // Share of reminders kept on the plain copy to measure the new one against.
 const HOLDOUT_PERCENT = 10;
 const REMINDER_CAMPAIGN = "renewal-reminder";
+// The lookup runs after the email is claimed; a hang must fall back, not stall the run.
+const LOOKUP_TIMEOUT_MS = 8000;
 
 /**
  * "year" (top songs + favorites copy), "holdout" (plain copy, compared
@@ -128,7 +130,7 @@ let indexCache;
 /** The shipped bhajan index (song names and lyrics locations), once per instance. */
 async function bhajanIndex(fetchImpl = fetch) {
   if (!indexCache) {
-    indexCache = fetchImpl(`${APP_ORIGIN}/bhajan-index2.json`).then((response) => {
+    indexCache = fetchImpl(`${APP_ORIGIN}/bhajan-index2.json`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) }).then((response) => {
       if (!response.ok) throw new Error(`index HTTP ${response.status}`);
       return response.json();
     });
@@ -142,12 +144,19 @@ async function bhajanIndex(fetchImpl = fetch) {
  * with tracked lyrics links) and how many favorites they saved. Null on any
  * failure, so the plain reminder still goes out.
  */
-async function yearInSongs(uid, { db = getDatabase(), loadIndex = bhajanIndex } = {}) {
+async function yearInSongs(uid, { db = getDatabase(), loadIndex = bhajanIndex, timeoutMs = LOOKUP_TIMEOUT_MS } = {}) {
+  let timer;
   try {
-    const [views, favorites, bhajans] = await Promise.all([
-      db.ref(`songViews/${uid}`).get().then((s) => s.val()),
-      db.ref(`favorites/${uid}`).get().then((s) => s.val()),
-      loadIndex(),
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("lookup timed out")), timeoutMs);
+    });
+    const [views, favorites, bhajans] = await Promise.race([
+      Promise.all([
+        db.ref(`songViews/${uid}`).get().then((s) => s.val()),
+        db.ref(`favorites/${uid}`).get().then((s) => s.val()),
+        loadIndex(),
+      ]),
+      timeout,
     ]);
     const { songs } = resolveViewed(views, bhajans, {}, { campaign: REMINDER_CAMPAIGN, limit: 3 });
     return {
@@ -157,6 +166,8 @@ async function yearInSongs(uid, { db = getDatabase(), loadIndex = bhajanIndex } 
   } catch (error) {
     logger.warn("year-in-songs lookup failed; sending the plain reminder", { uid, message: error?.message });
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -211,7 +222,9 @@ exports.sendRenewalReminders = onSchedule(
             emails += 1;
             // Which copy went out, for comparing renewals (year vs holdout).
             // "year-fallback": picked for the new copy but had nothing personal to show.
-            sentVariant = variant === "year" && !(year && (year.songs.length || year.favorites)) ? "year-fallback" : variant;
+            // "year-error": the lookup failed (kept apart so outages don't skew the comparison).
+            sentVariant =
+              variant !== "year" ? variant : !year ? "year-error" : year.songs.length || year.favorites ? "year" : "year-fallback";
           }
         } catch (error) {
           // The next run (6 hours later, still inside the window) tries again.
