@@ -28,7 +28,7 @@ const startCheckout =({ variant, plan, value }, uid) => {
   if (uid && clientId) setRefOnce(`messages/${uid}/gaClientId`, clientId);
 };
 
-const Pay = ({ favorites = {}, bhajans = [] }) => {
+const Pay = () => {
   const { email, displayName, expiresOn = undefined, uid } = localStorage;
   const cleanedDisplayName = displayName || "";
   const expiry = new Date(+expiresOn);
@@ -75,7 +75,7 @@ expiresOn: ${expiresOn}`);
           </p>
         )}
         {email && isLapsed({ uid, expiresOn }) && (
-          <WelcomeBack uid={uid} name={cleanedDisplayName.split(/\s+/)[0]} favorites={favorites} bhajans={bhajans} />
+          <WelcomeBack uid={uid} name={cleanedDisplayName.split(/\s+/)[0]} />
         )}
 
         <h2 className='pay-video-title'>How to use Sing with Amma</h2>

@@ -1751,7 +1751,12 @@ mark {
   flex: 1;
   min-width: 0;
 }
-.renew-link {
+.renew-banner .renew-link {
+  display: inline;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
   color: var(--primary-dark);
   font-weight: 700;
 }
@@ -1771,7 +1776,7 @@ mark {
   background: #2a2017;
   border-color: rgba(255, 183, 77, 0.3);
 }
-[data-theme="dark"] .renew-link {
+[data-theme="dark"] .renew-banner .renew-link {
   color: var(--primary-color);
 }
 

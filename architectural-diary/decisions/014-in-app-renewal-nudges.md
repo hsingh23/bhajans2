@@ -26,6 +26,13 @@ member who still opens it.
   signed-in account whose `expiresOn` has passed sees "Welcome back" with up to
   3 favorites (most-viewed first) or, with no favorites, its 3 most-viewed
   songs from its own `songViews/<uid>` row. Same choice as the win-back email.
+- **WelcomeBack loads its own data.** `/pay` is a top-level route in
+  `index.jsx`, outside `App`, so it gets neither the index nor the merged
+  favorites. It reads the account's own `favorites/<uid>` and
+  `songViews/<uid>` rows, merges this device's saved favorites, and uses
+  `window.fetchedBhajans` or fetches `/bhajan-index2.json` (cached by the
+  service worker). Found on the live site: the first version took them as
+  props from `App` and rendered nothing.
 - **Titles, not links.** An expired account can't open lyrics, so a link
   would bounce straight back to `/pay`.
 - **Ported, not imported.** `functions/src/campaigns.js` carries the email
