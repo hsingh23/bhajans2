@@ -65,3 +65,6 @@ test-results/
 !/create-index/layamritam/adjudicate/amma_named.json
 /create-index/layamritam/adjudicate/*.log
 database-debug.log
+
+# edit-recording workspaces (videos/edit)
+videos/edit/work/
