@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { initializeApp } from "firebase/app";
 import { setUserState } from "./analytics";
+import { ACCESS_EVENT } from "./renewal";
 import {
   getDatabase,
   ref,
@@ -179,6 +180,7 @@ const {
       }
       localStorage.lastOnline = now;
       setUserState({ uid: userToSync.uid, expiresOn: val });
+      window.dispatchEvent(new Event(ACCESS_EVENT));
       return val;
     }).catch((err) => {
       console.warn("Failed to sync user data, likely offline:", err);

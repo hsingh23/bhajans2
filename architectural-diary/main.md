@@ -24,6 +24,7 @@ under `decisions/`.
 | 011 | 2026-09 | Messages-only history rewrite for documentation | [011-messages-only-history-rewrite](decisions/011-messages-only-history-rewrite.md) |
 | 012 | 2026-11 | 30-second song views and campaign measurement | [012-song-views-and-campaign-measurement](decisions/012-song-views-and-campaign-measurement.md) |
 | 013 | 2026-12 | Own-row reads for /paid, /admin, /beta and /confirmBeta | [013-own-row-reads-for-paid-admin-beta](decisions/013-own-row-reads-for-paid-admin-beta.md) |
+| 014 | 2026-12 | In-app renewal nudges: renew banner and welcome-back songs | [014-in-app-renewal-nudges](decisions/014-in-app-renewal-nudges.md) |
 
 ## Reading the history in broad strokes
 

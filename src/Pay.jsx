@@ -3,6 +3,8 @@ import Button from "@mui/material/Button";
 import Header from "./Header";
 import { track, gaClientId } from "./analytics";
 import { setRefOnce } from "./firebase";
+import WelcomeBack from "./WelcomeBack";
+import { isLapsed } from "./lapsedSongs";
 
 // Shopify variant -> plan shown on the buttons below.
 export const PLANS = [
@@ -26,9 +28,7 @@ const startCheckout =({ variant, plan, value }, uid) => {
   if (uid && clientId) setRefOnce(`messages/${uid}/gaClientId`, clientId);
 };
 
-const Pay = () => {
-
-
+const Pay = ({ favorites = {}, bhajans = [] }) => {
   const { email, displayName, expiresOn = undefined, uid } = localStorage;
   const cleanedDisplayName = displayName || "";
   const expiry = new Date(+expiresOn);
@@ -73,6 +73,9 @@ expiresOn: ${expiresOn}`);
             <br />
             <Link to='/'>Home (Bhajan List)</Link>
           </p>
+        )}
+        {email && isLapsed({ uid, expiresOn }) && (
+          <WelcomeBack uid={uid} name={cleanedDisplayName.split(/\s+/)[0]} favorites={favorites} bhajans={bhajans} />
         )}
 
         <h2 className='pay-video-title'>How to use Sing with Amma</h2>
