@@ -1,31 +1,39 @@
 {
   "rules": {
     "admin": {
-      ".read": "auth != null",
-      ".write": "auth != null && root.child('admin').child(auth.uid).val() === '1'"
+      ".write": "auth != null && root.child('admin').child(auth.uid).val() === '1'",
+      "$userId": {
+        ".read": "auth != null && auth.uid === $userId"
+      }
     },
     "paid": {
-      ".read": "auth != null",
       ".write": "auth != null && root.child('admin').child(auth.uid).val() === '1'",
       ".indexOn": [
         "expiresOn"
-      ]
+      ],
+      "$userId": {
+        ".read": "auth != null && auth.uid === $userId"
+      }
     },
     "confirmPayment": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      ".read": false,
+      ".write": false
     },
     "confirmedPayment": {
       ".read": "auth != null && root.child('admin').child(auth.uid).val() === '1'",
       ".write": "auth != null && root.child('admin').child(auth.uid).val() === '1'"
     },
     "beta": {
-      ".read": "auth != null",
-      ".write": "auth != null && root.child('admin').child(auth.uid).val() === '1'"
+      ".write": "auth != null && root.child('admin').child(auth.uid).val() === '1'",
+      "$userId": {
+        ".read": "auth != null && auth.uid === $userId"
+      }
     },
     "confirmBeta": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      "$userId": {
+        ".read": "auth != null && auth.uid === $userId",
+        ".write": "auth != null && auth.uid === $userId"
+      }
     },
     "confirmedBeta": {
       ".read": "auth != null && root.child('admin').child(auth.uid).val() === '1'",
@@ -41,11 +49,17 @@
       "$userId": {
         ".read": "auth.uid === $userId",
         ".write": "auth.uid === $userId",
-        "musicianMode": { ".validate": "newData.isBoolean()" },
+        "musicianMode": {
+          ".validate": "newData.isBoolean()"
+        },
         "viewer": {
-          "headerHidden": { ".validate": "newData.isBoolean()" },
+          "headerHidden": {
+            ".validate": "newData.isBoolean()"
+          },
           "sheetKeys": {
-            "$song": { ".validate": "newData.isString() && newData.val().length <= 8" }
+            "$song": {
+              ".validate": "newData.isString() && newData.val().length <= 8"
+            }
           }
         }
       }

@@ -23,6 +23,7 @@ under `decisions/`.
 | 010 | 2025-12 | PPTX presentation pipeline becomes the 2025 songbook source | [010-pptx-songbook-pipeline](decisions/010-pptx-songbook-pipeline.md) |
 | 011 | 2026-09 | Messages-only history rewrite for documentation | [011-messages-only-history-rewrite](decisions/011-messages-only-history-rewrite.md) |
 | 012 | 2026-11 | 30-second song views and campaign measurement | [012-song-views-and-campaign-measurement](decisions/012-song-views-and-campaign-measurement.md) |
+| 013 | 2026-12 | Own-row reads for /paid, /admin, /beta and /confirmBeta | [013-own-row-reads-for-paid-admin-beta](decisions/013-own-row-reads-for-paid-admin-beta.md) |
 
 ## Reading the history in broad strokes
 

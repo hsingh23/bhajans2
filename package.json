@@ -1,6 +1,6 @@
 {
   "name": "bhajans",
-  "version": "1.27.1",
+  "version": "1.27.2",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -62,7 +62,7 @@
     "validate": "tsc --noEmit && bun run lint && bun run test",
     "prepare": "husky",
     "test:functions": "bunx --package node@24 node --test functions/test/*.test.cjs admin-functions/*.test.cjs",
-    "test:rules": "bunx --package node@24 node functions/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only database --project demo-bhajans \"node scripts/check-song-view-rules.mjs\"",
+    "test:rules": "bunx --package node@24 node functions/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only database --project demo-bhajans \"node scripts/check-song-view-rules.mjs && node scripts/check-access-rules.mjs\"",
     "deploy:functions": "bunx --package node@24 node functions/node_modules/firebase-tools/lib/bin/firebase.js deploy --project bhajans-588f5 --only functions:admin,functions:default:amritabooks,functions:default:shopifyWebhook,functions:default:manuallyAddUser,functions:default:paidNotification,functions:default:sendRenewalReminders,functions:default:sendAnnouncement,functions:default:unsubscribe",
     "verify:functions:deployed": "bun scripts/verify-function-runtime.cjs"
   },

@@ -11,6 +11,13 @@ through the present.
 > 188 of 228 messages were improved; commit hashes before that date are stale.
 > A pre-rewrite backup exists locally at `backup/pre-docs-20260908`.
 
+## 2026-12-06
+
+- **fix: each account reads only its own /paid, /admin, /beta and /confirmBeta row**
+  - Before, any signed-in account could read every member's order record and expiry date, every beta signup's email and name, and the admin list, and could overwrite `/confirmBeta` and `/confirmPayment`.
+  - Reads are now `auth.uid === $userId` under each node; `confirmBeta/<uid>` is writable by its owner only; the unused `/confirmPayment` is closed. Admin writes and the `paid` index are unchanged.
+  - `bun run test:rules` now also runs `scripts/check-access-rules.mjs` (26 allow/deny cases on the emulator).
+
 ## 2026-11-29
 
 - **feat: monthly founder email drafted from last month's commits**
