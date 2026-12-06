@@ -142,10 +142,10 @@ function loadReminderJob({ pushResults = [], yearInSongs = false, fetchImpl } = 
   };
   const exports = {};
   let source = fs.readFileSync(require.resolve("../src/engagement.js"), "utf8");
-  if (yearInSongs) {
-    assert.match(source, /const YEAR_IN_SONGS_ENABLED = false;/);
-    source = source.replace("const YEAR_IN_SONGS_ENABLED = false;", "const YEAR_IN_SONGS_ENABLED = true;");
-  }
+  // Pin the flag per test: year-in-songs tests run with it on, the plain-copy tests with it off.
+  const FLAG = /const YEAR_IN_SONGS_ENABLED = (true|false);/;
+  assert.match(source, FLAG);
+  source = source.replace(FLAG, `const YEAR_IN_SONGS_ENABLED = ${Boolean(yearInSongs)};`);
   vm.runInNewContext(source, {
     exports,
     require: (name) => modules[name] || require(name),

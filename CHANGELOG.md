@@ -13,6 +13,9 @@ through the present.
 
 ## 2026-12-06
 
+- **feat: year-in-songs renewal reminder is on**
+  - Renewal reminders (7 days and 1 day before access ends) now lead with the member's most-sung songs and favorites; 10% stay on the plain copy as a holdout. The copy sent is recorded per reminder under `variant`.
+
 - **feat: recording editor that cuts dead air and proves the cut (`videos/edit`, `edit-recording` skill)**
   - `bun videos/edit/edit.ts run <video>`: Deepgram word transcript, pauses ≥ 0.6 s shrunk to 0.25 s, retakes flagged (dropped with `--drop-retakes`), ffmpeg render, then a re-transcript diffed against the source; a clipped or missing word next to a cut fails the run.
   - First run on the pay-page walkthrough: 278.5 s → 240.4 s, 18 cuts, PASS with 677 of 680 words (3 spelling variants).
