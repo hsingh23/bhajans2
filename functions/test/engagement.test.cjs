@@ -83,7 +83,7 @@ test("a failed reminder can be retried within its window by the 6-hourly job", (
 });
 
 // Loads engagement.js with in-memory Firebase, FCM and mail stand-ins.
-function loadReminderJob({ pushResults }) {
+function loadReminderJob({ pushResults = [], yearInSongs = false, fetchImpl } = {}) {
   const fs = require("node:fs");
   const vm = require("node:vm");
   const tree = {};
@@ -111,6 +111,7 @@ function loadReminderJob({ pushResults }) {
     child: (sub) => ref(`${path}/${sub}`),
   });
   const emails = [];
+  const years = [];
   const pushes = [];
   const modules = {
     "firebase-functions/v2/scheduler": { onSchedule: (_, fn) => fn },
@@ -131,18 +132,32 @@ function loadReminderJob({ pushResults }) {
         },
       }),
     },
-    "./mail": { renewalReminderEmail: async (args) => emails.push(args.email) },
+    "./mail": {
+      renewalReminderEmail: async (args) => {
+        emails.push(args.email);
+        years.push(args.year ?? null);
+      },
+    },
     "./campaigns": require("../src/campaigns.js"),
   };
   const exports = {};
-  vm.runInNewContext(fs.readFileSync(require.resolve("../src/engagement.js"), "utf8"), {
+  let source = fs.readFileSync(require.resolve("../src/engagement.js"), "utf8");
+  if (yearInSongs) {
+    assert.match(source, /const YEAR_IN_SONGS_ENABLED = false;/);
+    source = source.replace("const YEAR_IN_SONGS_ENABLED = false;", "const YEAR_IN_SONGS_ENABLED = true;");
+  }
+  vm.runInNewContext(source, {
     exports,
     require: (name) => modules[name] || require(name),
     URL,
     structuredClone,
     Date,
+    setTimeout,
+    clearTimeout,
+    AbortSignal,
+    fetch: fetchImpl || (async () => { throw new Error("no network in tests"); }),
   });
-  return { run: exports.sendRenewalReminders, tree, emails, pushes, write };
+  return { run: exports.sendRenewalReminders, tree, emails, years, pushes, write };
 }
 
 test("a transient push failure is retried without resending the email", async () => {
@@ -232,4 +247,67 @@ test("year-in-songs email falls back to null with nothing personal, and handles 
   const favOnly = renderRenewalYearInSongs({ daysLeft: 1, validUntil: "December 7, 2026", year: { songs: [], favorites: 1 } });
   assert.match(favOnly.subject, /^Keep your favorite: your access ends tomorrow/);
   assert.match(favOnly.text, /saved 1 favorite\./);
+});
+
+// With the switch on, the whole job: who gets the new copy, and what happens when the lookup hangs.
+const indexResponse = { ok: true, json: async () => [{ n: "sri rama (sanskrit)", l: ["vol4-77"] }] };
+const yearUid = (want) => {
+  for (let i = 0; i < 200; i += 1) if (reminderVariant(`u${i}`, EXPIRES, true) === want) return `u${i}`;
+  throw new Error("no uid");
+};
+const EXPIRES = Date.parse("2030-01-08T00:00:00Z");
+
+test("switch on: a member with views gets the year-in-songs copy, recorded as 'year'", async () => {
+  const realNow = Date.now;
+  Date.now = () => EXPIRES - 6.5 * DAY;
+  try {
+    const uid = yearUid("year");
+    const job = loadReminderJob({ yearInSongs: true, fetchImpl: async () => indexResponse });
+    job.write(`paid/${uid}/expiresOn`, EXPIRES);
+    job.write(`songViews/${uid}/sri rama (sanskrit)`, 4);
+    await job.run();
+    assert.deepEqual(job.emails, [`${uid}@example.com`]);
+    assert.equal(job.years[0].songs[0].title, "Sri Rama (Sanskrit)");
+    assert.equal(job.tree.messages[uid].reminders[`${EXPIRES}_7d`].variant, "year");
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("switch on: a hung lookup still sends one plain reminder and keeps the claim", async () => {
+  const realNow = Date.now;
+  Date.now = () => EXPIRES - 6.5 * DAY;
+  try {
+    const uid = yearUid("year");
+    // The index fetch never answers; the job gives up after its timeout (8 s).
+    const job = loadReminderJob({ yearInSongs: true, fetchImpl: (url, { signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("aborted")))) });
+    job.write(`paid/${uid}/expiresOn`, EXPIRES);
+    await job.run();
+    assert.deepEqual(job.emails, [`${uid}@example.com`]);
+    assert.equal(job.years[0], null, "plain copy");
+    const record = job.tree.messages[uid].reminders[`${EXPIRES}_7d`];
+    assert.equal(record.variant, "year-error");
+    assert.ok(record.email, "claim kept, so no resend");
+    await job.run();
+    assert.equal(job.emails.length, 1, "not sent twice");
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("switch on: the holdout gets the plain copy without any lookup", async () => {
+  const realNow = Date.now;
+  Date.now = () => EXPIRES - 0.5 * DAY;
+  try {
+    const uid = yearUid("holdout");
+    let fetched = 0;
+    const job = loadReminderJob({ yearInSongs: true, fetchImpl: async () => (fetched += 1, indexResponse) });
+    job.write(`paid/${uid}/expiresOn`, EXPIRES);
+    await job.run();
+    assert.equal(job.years[0], null);
+    assert.equal(fetched, 0);
+    assert.equal(job.tree.messages[uid].reminders[`${EXPIRES}_1d`].variant, "holdout");
+  } finally {
+    Date.now = realNow;
+  }
 });

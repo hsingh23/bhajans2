@@ -59,4 +59,4 @@ export const dismissRenewBanner = (storage = localStore(), now = Date.now()) => 
 };
 
 export const accessEndDate = (ms) =>
-  new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

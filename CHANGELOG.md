@@ -13,6 +13,16 @@ through the present.
 
 ## 2026-12-06
 
+- **feat: recording editor that cuts dead air and proves the cut (`videos/edit`, `edit-recording` skill)**
+  - `bun videos/edit/edit.ts run <video>`: Deepgram word transcript, pauses ≥ 0.6 s shrunk to 0.25 s, retakes flagged (dropped with `--drop-retakes`), ffmpeg render, then a re-transcript diffed against the source; a clipped or missing word next to a cut fails the run.
+  - First run on the pay-page walkthrough: 278.5 s → 240.4 s, 18 cuts, PASS with 677 of 680 words (3 spelling variants).
+
+- **feat: plain-text win-back from Harsh with an earned credit, A/B against the designed email (built, not sent)**
+  - `send-campaign.cjs winback --ab=plain --id=<id>` splits lapsed members 50/50 by uid into `<id>-designed` and `<id>-plain`, so the analytics campaign card compares the arms. Nobody gets both.
+  - The plain note is one line naming their top song, one renew link, and "you opened N bhajans with us, so you've earned <amount> off your next year" with a code. Real sends need `--credit-amount` and `--credit-code` (a Shopify discount); previews use a placeholder.
+  - Every winback run now skips anyone already sent any `winback-*` campaign (`--repeat-winback` allows a second wave), and never mails one address twice under two accounts.
+  - The renew banner date is short ("Dec 26, 2026") so it fits beside Renew at 375 px.
+
 - **feat: year-in-songs renewal reminder (built, not enabled)**
   - The 7-day and 1-day reminder can open with the member's 3 most-viewed bhajans (with lyrics links) and favorites count, and offer 1 year ($10) and 5 years ($40, $8 a year). With nothing personal to show, or if the lookup fails, the plain reminder goes out.
   - 10% of subscriptions stay on the plain copy (stable per subscription end date); the copy sent is recorded per reminder for comparing renewals.

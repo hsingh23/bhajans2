@@ -43,7 +43,7 @@ describe("RenewBanner", () => {
     localStorage.uid = "u";
     localStorage.expiresOn = String(Date.now() + 20 * DAY);
     show();
-    expect(screen.getByRole("status")).toHaveTextContent(/Your access ends .*\d{4}\. Renew/);
+    expect(screen.getByRole("status")).toHaveTextContent(/Your access ends [A-Z][a-z]{2} \d{1,2}, \d{4}\. Renew/);
     expect(screen.getByRole("link", { name: "Renew" })).toHaveAttribute("href", "/pay");
     fireEvent.click(screen.getByRole("button", { name: /dismiss/i }));
     expect(screen.queryByRole("status")).toBeNull();
