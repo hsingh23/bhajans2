@@ -13,6 +13,11 @@ through the present.
 
 ## 2026-12-06
 
+- **feat: renew banner in the last 30 days of access**
+  - Signed-in members whose access ends within 30 days see "Your access ends <date>. Renew" on the Search page, linking to `/pay`. Dismissing it hides it for 7 days on that device. Payment stays manual (ADR 005).
+- **feat: lapsed members see their own songs on the pay page**
+  - An expired account on `/pay` sees "Welcome back" with its 3 favorites, or its 3 most-viewed songs when it has none, above the plans. Active members and signed-out visitors see the page as before.
+
 - **fix: each account reads only its own /paid, /admin, /beta and /confirmBeta row**
   - Before, any signed-in account could read every member's order record and expiry date, every beta signup's email and name, and the admin list, and could overwrite `/confirmBeta` and `/confirmPayment`.
   - Reads are now `auth.uid === $userId` under each node; `confirmBeta/<uid>` is writable by its owner only; the unused `/confirmPayment` is closed. Admin writes and the `paid` index are unchanged.

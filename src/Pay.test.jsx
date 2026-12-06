@@ -19,12 +19,12 @@ Object.defineProperty(window, 'matchMedia', {
   }),
 });
 
-const renderPay = () =>
+const renderPay = (props = {}) =>
   render(
     <ThemeProvider>
       <MUIThemeWrapper>
         <MemoryRouter>
-          <Pay />
+          <Pay {...props} />
         </MemoryRouter>
       </MUIThemeWrapper>
     </ThemeProvider>,
@@ -90,5 +90,34 @@ describe('Pay when signed out', () => {
     expect(screen.queryByText(/you are signed in/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/login?next=%2Fpay');
     expect(screen.queryByRole('link', { name: /1 Years/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('Pay welcome back', () => {
+  const bhajans = [{ n: 'sri rama (sanskrit)' }, { n: 'radhe govinda (hindi)' }];
+  const favorites = { 'sri rama (sanskrit)': '1' };
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.email = 'member@example.com';
+    localStorage.uid = 'u1';
+  });
+
+  it("shows a lapsed member's own songs above the plans", () => {
+    localStorage.expiresOn = String(Date.UTC(2020, 7, 30));
+    renderPay({ favorites, bhajans });
+    expect(screen.getByRole('heading', { name: /Welcome back/ })).toBeInTheDocument();
+    expect(screen.getByText('Sri Rama (Sanskrit)')).toBeInTheDocument();
+  });
+
+  it('leaves the page unchanged for an active member', () => {
+    localStorage.expiresOn = String(Date.now() + 86400000);
+    renderPay({ favorites, bhajans });
+    expect(screen.queryByRole('heading', { name: /Welcome back/ })).not.toBeInTheDocument();
+  });
+
+  it('leaves the page unchanged for a signed-out visitor', () => {
+    localStorage.clear();
+    renderPay({ favorites, bhajans });
+    expect(screen.queryByRole('heading', { name: /Welcome back/ })).not.toBeInTheDocument();
   });
 });

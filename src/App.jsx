@@ -171,7 +171,7 @@ const App = () => {
     <>
       <Routes>
         <Route path='/' element={<Search path='/' {...propsData} />} />
-        <Route path='/pay' element={<Pay />} />
+        <Route path='/pay' element={<Pay favorites={favorites} bhajans={allBhajans} />} />
         <Route path='/profile' element={<RequireAuth><Profile /></RequireAuth>} />
         <Route path='/my-favorites' element={<Search path='/my-favorites' {...propsData} />} />
         <Route
