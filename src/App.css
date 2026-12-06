@@ -1705,6 +1705,76 @@ mark {
   color: #2a1600;
 }
 
+/* Welcome back (WelcomeBack.jsx): a lapsed member's songs on /pay */
+.welcome-back {
+  margin: 0 0 20px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: #fff3e0;
+  border: 1px solid rgba(230, 81, 0, 0.25);
+}
+.welcome-back h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+.welcome-back p {
+  margin: 0 0 6px;
+}
+.welcome-back ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-weight: 600;
+}
+.welcome-back li {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+[data-theme="dark"] .welcome-back {
+  background: #2a2017;
+  border-color: rgba(255, 183, 77, 0.3);
+}
+
+/* Renew banner (RenewBanner.jsx): last 30 days of access */
+.renew-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 10px 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--radius-lg);
+  background: #fff3e0;
+  border: 1px solid rgba(230, 81, 0, 0.25);
+  color: var(--text-main);
+  font-size: 15px;
+}
+.renew-text {
+  flex: 1;
+  min-width: 0;
+}
+.renew-link {
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+.renew-dismiss {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+[data-theme="dark"] .renew-banner {
+  background: #2a2017;
+  border-color: rgba(255, 183, 77, 0.3);
+}
+[data-theme="dark"] .renew-link {
+  color: var(--primary-color);
+}
+
 /* Full-screen loading animation (Loader.jsx) */
 .app-loader {
   position: fixed;

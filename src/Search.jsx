@@ -18,6 +18,7 @@ import { buildSearchIndex, rankBhajans } from './searchRank';
 import { isLyricsLocation, locationLabel } from './lyricsLocation';
 import { countBy, hasTag } from './categoryTags';
 import { amazonTrackUrl } from './amazon';
+import RenewBanner from './RenewBanner';
 
 // `y`: earliest known recording, or the 2019-2025 songbook supplement it first appears in.
 const SONG_YEAR_HINT = 'Year first sung, from the earliest known recording';
@@ -569,6 +570,7 @@ const Search = ({ path, favorites, renderFavorite, bhajans = [] }) => {
         </form>
       </Header>
       <div className='rest'>
+        <RenewBanner />
         <nav>
           <div className='view-switch' role='group' aria-label='Show'>
             <Link
