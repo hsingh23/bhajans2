@@ -226,8 +226,82 @@ function renderRenewalReminder({ name, daysLeft, validUntil }) {
   return { subject: `Sing with Amma: ${title.toLowerCase()}`, html, text };
 }
 
-async function renewalReminderEmail({ email, name, daysLeft, validUntil, apiKey }) {
-  const { subject, html, text } = renderRenewalReminder({ name, daysLeft, validUntil });
+// Plans offered in the reminder, matching src/Pay.jsx PLANS (prepaid, manual: ADR 005).
+const RENEWAL_PLANS = [
+  { key: "1y", label: "1 year", price: "$10", note: "" },
+  { key: "5y", label: "5 years", price: "$40", note: "$8 a year" },
+];
+
+/**
+ * "Year in songs" renewal reminder: opens with the bhajans this member sang
+ * most (top 3 by 30-second views) and their favorites count, then offers the
+ * 1-year and 5-year plans. `year` = { songs: [{ title, url }], favorites }.
+ * Returns null when there is nothing personal to show, so the caller sends
+ * the plain reminder (renderRenewalReminder) instead.
+ */
+function renderRenewalYearInSongs({ name, daysLeft, validUntil, year, campaign = "renewal-reminder" }) {
+  const songs = (year?.songs || []).slice(0, 3);
+  const favorites = Number(year?.favorites) || 0;
+  if (!songs.length && !favorites) return null;
+  const when = daysLeft === 1 ? "tomorrow" : `in ${daysLeft} days`;
+  const greeting = name ? `Dear ${escapeHtml(name)},` : "Dear friend,";
+  const plain = name ? `Dear ${name},` : "Dear friend,";
+  const pay = (content) =>
+    `https://sing.withamma.com/pay?utm_source=email&utm_medium=email&utm_campaign=${encodeURIComponent(campaign)}&utm_content=${content}`;
+  const lead = songs[0]?.title;
+  const title = lead ? `Keep singing ${lead}` : `Keep your ${favorites === 1 ? "favorite" : `${favorites} favorites`}`;
+  const favLine = favorites ? `You have saved ${favorites === 1 ? "1 favorite" : `${favorites} favorites`}.` : "";
+  const songsIntro = songs.length ? `The ${songs.length === 1 ? "bhajan" : `${songs.length} bhajans`} you sang most:` : "";
+  const ending = `Your access to the lyrics and sheet music ends ${when}, on ${validUntil}.`;
+  const songRows = songs
+    .map(
+      (s) =>
+        `<tr><td style="padding:12px 18px;border-top:1px solid #e9ddcd;">${
+          s.url
+            ? `<a href="${escapeHtml(s.url)}" style="font-family:Georgia,'Times New Roman',serif;font-size:18px;color:#9a3f1c;text-decoration:none;">${escapeHtml(s.title)}</a>`
+            : `<span style="font-family:Georgia,'Times New Roman',serif;font-size:18px;color:#57361f;">${escapeHtml(s.title)}</span>`
+        }</td></tr>`,
+    )
+    .join("");
+  const planButtons = RENEWAL_PLANS.map(
+    (p, i) =>
+      `<a class="button" href="${escapeHtml(pay(`plan-${p.key}`))}" style="display:inline-block;margin:0 8px 10px 0;background:${i ? "#ffffff" : "#a9441d"};border:1px solid #a9441d;border-radius:6px;padding:14px 20px;color:${i ? "#a9441d" : "#ffffff"};font-size:16px;font-weight:bold;text-decoration:none;">Renew ${p.label} · ${p.price}${p.note ? ` (${p.note})` : ""}</a>`,
+  ).join("");
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(title)}</title>
+<style>@media only screen and (max-width:620px){.content{padding:28px 22px!important}.button{display:block!important;text-align:center!important;margin:0 0 10px!important}}</style></head>
+<body style="margin:0;padding:0;background:#f4efe7;color:#342b24;font-family:Arial,Helvetica,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(songs.length ? `${songs.map((s) => s.title).join(", ")}. ` : "")}Your access ends ${when}.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe7;"><tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fffdf9;border:1px solid #e7ded2;border-radius:12px;overflow:hidden;">
+<tr><td style="padding:24px 28px;text-align:center;border-bottom:1px solid #e7ded2;"><p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:26px;color:#57361f;">Sing with Amma</p></td></tr>
+<tr><td class="content" style="padding:36px 40px;">
+<p style="margin:0 0 12px;font-size:11px;letter-spacing:1.8px;font-weight:bold;color:#a34d27;">YOUR BHAJANS</p>
+<h1 style="margin:0 0 24px;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.2;font-weight:normal;color:#432c1e;">${escapeHtml(title)}</h1>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.7;">${greeting}</p>
+${songs.length ? `<p style="margin:0 0 12px;font-size:16px;line-height:1.7;color:#65594e;">${escapeHtml(songsIntro)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f0e7;border:1px solid #e9ddcd;border-radius:8px;margin:0 0 16px;">${songRows}</table>` : ""}
+${favLine ? `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#65594e;">${escapeHtml(favLine)}</p>` : ""}
+<p style="margin:0 0 24px;font-size:16px;line-height:1.7;color:#65594e;">${escapeHtml(ending.replace(validUntil, "\u0000"))
+    .replace("\u0000", `<strong>${escapeHtml(validUntil)}</strong>`)} Renew to keep singing them. Every subscription supports Amma’s charities.</p>
+<p style="margin:0 0 16px;">${planButtons}</p>
+<p style="margin:0;font-size:14px;line-height:1.7;color:#74685c;">Already renewed? Thank you, and please ignore this note.</p>
+</td></tr></table>
+<p style="max-width:520px;margin:20px auto 0;font-size:12px;line-height:1.7;color:#87786a;text-align:center;">You’re receiving this because your Sing with Amma subscription is ending soon.<br>Need a hand? <a href="mailto:hisingh1@gmail.com" style="color:#73563f;">Contact support</a></p>
+</td></tr></table></body></html>`;
+  const text = `${title}\n\n${plain}\n\n${songs.length ? `${songsIntro}\n${songs.map((s) => `- ${s.title}${s.url ? `\n  ${s.url}` : ""}`).join("\n")}\n\n` : ""}${favLine ? `${favLine}\n\n` : ""}${ending} Renew to keep singing them:\n${RENEWAL_PLANS.map((p) => `- ${p.label}, ${p.price}${p.note ? ` (${p.note})` : ""}: ${pay(`plan-${p.key}`)}`).join("\n")}\n\nAlready renewed? Thank you, and please ignore this note.\nThe Sing with Amma team`;
+  const subject = daysLeft === 1 ? `${title}: your access ends tomorrow` : `${title}: a week left on your access`;
+  return { subject, html, text };
+}
+
+/**
+ * Sends one renewal reminder. With `year` (and something personal in it) the
+ * year-in-songs copy goes out; otherwise the plain reminder.
+ */
+async function renewalReminderEmail({ email, name, daysLeft, validUntil, apiKey, year }) {
+  const { subject, html, text } =
+    (year && renderRenewalYearInSongs({ name, daysLeft, validUntil, year })) ||
+    renderRenewalReminder({ name, daysLeft, validUntil });
   const response = await fetch("https://api.mailjet.com/v3.1/send", {
     method: "POST",
     headers: { Authorization: apiKey, "Content-Type": "application/json" },
@@ -249,4 +323,5 @@ async function renewalReminderEmail({ email, name, daysLeft, validUntil, apiKey 
     throw new Error("Mail delivery failed: provider rejected message");
 }
 exports.renderRenewalReminder = renderRenewalReminder;
+exports.renderRenewalYearInSongs = renderRenewalYearInSongs;
 exports.renewalReminderEmail = renewalReminderEmail;

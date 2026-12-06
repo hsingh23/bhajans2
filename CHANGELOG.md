@@ -13,6 +13,11 @@ through the present.
 
 ## 2026-12-06
 
+- **feat: year-in-songs renewal reminder (built, not enabled)**
+  - The 7-day and 1-day reminder can open with the member's 3 most-viewed bhajans (with lyrics links) and favorites count, and offer 1 year ($10) and 5 years ($40, $8 a year). With nothing personal to show, or if the lookup fails, the plain reminder goes out.
+  - 10% of subscriptions stay on the plain copy (stable per subscription end date); the copy sent is recorded per reminder for comparing renewals.
+  - Off until `YEAR_IN_SONGS_ENABLED` in `functions/src/engagement.js` is set to true and the functions are deployed. `scripts/test-renewal-reminder.cjs --to-me` mails all copies to the operator only.
+
 - **feat: renew banner in the last 30 days of access**
   - Signed-in members whose access ends within 30 days see "Your access ends <date>. Renew" on the Search page, linking to `/pay`. Dismissing it hides it for 7 days on that device. Payment stays manual (ADR 005).
 - **feat: lapsed members see their own songs on the pay page**

@@ -9,6 +9,7 @@ const { getDatabase } = require("firebase-admin/database");
 const { getMessaging } = require("firebase-admin/messaging");
 const crypto = require("node:crypto");
 const { renewalReminderEmail } = require("./mail");
+const { resolveViewed } = require("./campaigns");
 
 const DAY = 86400000;
 const APP_ORIGIN = "https://sing.withamma.com";
@@ -103,6 +104,62 @@ const longDate = (ms) =>
     timeZone: "UTC",
   });
 
+// ------------------------------------------- year-in-songs reminder copy
+
+// Off until the owner turns it on (ADR 015): while false every reminder keeps
+// the plain copy, exactly as before. Set to true and run `bun run deploy:functions`.
+const YEAR_IN_SONGS_ENABLED = false;
+// Share of reminders kept on the plain copy to measure the new one against.
+const HOLDOUT_PERCENT = 10;
+const REMINDER_CAMPAIGN = "renewal-reminder";
+
+/**
+ * "year" (top songs + favorites copy), "holdout" (plain copy, compared
+ * against "year") or "control" (feature off). Stable for one subscription
+ * end date, so retries of the same reminder never switch copy.
+ */
+function reminderVariant(uid, expiresOn, enabled = YEAR_IN_SONGS_ENABLED) {
+  if (!enabled) return "control";
+  const bucket = crypto.createHash("sha256").update(`${uid}:${expiresOn}`).digest().readUInt16BE(0) % 100;
+  return bucket < HOLDOUT_PERCENT ? "holdout" : "year";
+}
+
+let indexCache;
+/** The shipped bhajan index (song names and lyrics locations), once per instance. */
+async function bhajanIndex(fetchImpl = fetch) {
+  if (!indexCache) {
+    indexCache = fetchImpl(`${APP_ORIGIN}/bhajan-index2.json`).then((response) => {
+      if (!response.ok) throw new Error(`index HTTP ${response.status}`);
+      return response.json();
+    });
+    indexCache.catch(() => (indexCache = undefined));
+  }
+  return indexCache;
+}
+
+/**
+ * What this member sang: top 3 songs by 30-second views (songViews/<uid>,
+ * with tracked lyrics links) and how many favorites they saved. Null on any
+ * failure, so the plain reminder still goes out.
+ */
+async function yearInSongs(uid, { db = getDatabase(), loadIndex = bhajanIndex } = {}) {
+  try {
+    const [views, favorites, bhajans] = await Promise.all([
+      db.ref(`songViews/${uid}`).get().then((s) => s.val()),
+      db.ref(`favorites/${uid}`).get().then((s) => s.val()),
+      loadIndex(),
+    ]);
+    const { songs } = resolveViewed(views, bhajans, {}, { campaign: REMINDER_CAMPAIGN, limit: 3 });
+    return {
+      songs: songs.map(({ title, url }) => ({ title, url })),
+      favorites: Object.values(favorites || {}).filter(Boolean).length,
+    };
+  } catch (error) {
+    logger.warn("year-in-songs lookup failed; sending the plain reminder", { uid, message: error?.message });
+    return null;
+  }
+}
+
 /** Runs every 6 hours; each subscription gets at most one reminder per window. */
 exports.sendRenewalReminders = onSchedule(
   {
@@ -136,24 +193,40 @@ exports.sendRenewalReminders = onSchedule(
       const validUntil = longDate(Number(record.expiresOn));
 
       const emailClaim = await db.ref(`${base}/email`).transaction((current) => (current ? undefined : now));
+      let sentVariant = null;
       if (emailClaim.committed) {
         try {
           const user = await getAuth().getUser(uid);
           if (user.email) {
+            const variant = reminderVariant(uid, record.expiresOn);
+            const year = variant === "year" ? await yearInSongs(uid, { db }) : null;
             await renewalReminderEmail({
               email: user.email,
               name: user.displayName,
               daysLeft,
               validUntil,
               apiKey: mailjetAuth.value(),
+              year,
             });
             emails += 1;
+            // Which copy went out, for comparing renewals (year vs holdout).
+            // "year-fallback": picked for the new copy but had nothing personal to show.
+            sentVariant = variant === "year" && !(year && (year.songs.length || year.favorites)) ? "year-fallback" : variant;
           }
         } catch (error) {
           // The next run (6 hours later, still inside the window) tries again.
           failures += 1;
           await db.ref(`${base}/email`).remove();
           logger.error("renewal reminder email failed", { uid, kind, code: error?.code, message: error?.message });
+        }
+      }
+      // Recorded outside the send's try: a failed write must never release the
+      // claim and resend an email that already went out.
+      if (sentVariant) {
+        try {
+          await db.ref(`${base}/variant`).set(sentVariant);
+        } catch (error) {
+          logger.warn("could not record reminder variant", { uid, kind, message: error?.message });
         }
       }
 
@@ -293,4 +366,4 @@ async function recordGa4Purchase({ uid, orderId, value, currency, lineItems, pai
 
 exports.ga4ApiSecret = ga4ApiSecret;
 exports.recordGa4Purchase = recordGa4Purchase;
-exports.helpers = { reminderDue, safeLink, fallbackClientId, ga4PurchasePayload, pushToTokens };
+exports.helpers = { reminderDue, reminderVariant, yearInSongs, safeLink, fallbackClientId, ga4PurchasePayload, pushToTokens };
