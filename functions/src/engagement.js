@@ -106,9 +106,9 @@ const longDate = (ms) =>
 
 // ------------------------------------------- year-in-songs reminder copy
 
-// Off until the owner turns it on (ADR 015): while false every reminder keeps
-// the plain copy, exactly as before. Set to true and run `bun run deploy:functions`.
-const YEAR_IN_SONGS_ENABLED = false;
+// On since 2026-12-06 (ADR 015). Set to false and run `bun run deploy:functions`
+// to put every reminder back on the plain copy.
+const YEAR_IN_SONGS_ENABLED = true;
 // Share of reminders kept on the plain copy to measure the new one against.
 const HOLDOUT_PERCENT = 10;
 const REMINDER_CAMPAIGN = "renewal-reminder";

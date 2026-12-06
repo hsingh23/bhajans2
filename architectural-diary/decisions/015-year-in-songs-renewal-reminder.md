@@ -1,6 +1,6 @@
 # 015 — Year-in-songs renewal reminder, off by default with a 10% holdout
 
-**Date:** 2026-12-06 · **Status:** built, not enabled
+**Date:** 2026-12-06 · **Status:** active (enabled 2026-12-06)
 
 ## Context
 
@@ -32,9 +32,9 @@ the next deploy of the `default` functions.
 - **Recorded outside the send's try block.** A failed variant write must not
   release the email claim, which would resend an email that already went out
   (the existing retry test caught this).
-- **Off switch in code.** `YEAR_IN_SONGS_ENABLED = false` in
+- **Switch in code.** `YEAR_IN_SONGS_ENABLED` in
   `functions/src/engagement.js`; while false every reminder is the plain copy
-  and is recorded as `control`. Turning it on is a reviewed code change plus
+  and is recorded as `control`. The owner turned it on on 2026-12-06. Turning it on is a reviewed code change plus
   `bun run deploy:functions`, not a machine-local env file.
 
 ## Rejected
