@@ -20,8 +20,12 @@ against it before the first real send.
 - **`send-campaign.cjs winback --ab=plain --id=<id>`** splits recipients by
   `sha256("winback-ab:" + uid)` into `<id>-designed` and `<id>-plain`. Each
   arm is its own campaign id, so the admin analytics campaign card compares
-  sent, opted out and renewed per arm with no new code. A uid claimed in
-  either arm (or the base id) is skipped, so nobody gets both.
+  sent, opted out and renewed per arm with no new code.
+- **Nobody gets two win-backs.** Every winback run, with or without `--ab`,
+  skips anyone claimed under any `winback-*` id: either arm, an earlier wave,
+  or `campaign-tick`'s default `winback-2026-11`. Only `--repeat-winback`
+  allows a second wave. An address already mailed under one uid is not
+  mailed again under another uid.
 - **No credit is invented.** The Shopify checkout has no credit mechanism, so
   the amount and code come from `--credit-amount` and `--credit-code` (a
   discount the owner creates in Shopify). `--send` refuses without them;

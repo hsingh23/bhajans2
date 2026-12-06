@@ -1,6 +1,6 @@
 // bun test videos/edit
 import { expect, test } from "bun:test";
-import { diffWords, joinTimes, mergeRanges, plan, subtract } from "./edit";
+import { classifyMissing, diffWords, joinTimes, mergeRanges, plan, similarity, subtract } from "./edit";
 
 const w = (t: string, s: number, e: number) => ({ w: t, s, e });
 
@@ -37,4 +37,25 @@ test("range helpers and join times", () => {
 
 test("the word diff finds a clipped word", () => {
   expect(diffWords(["so", "today", "we", "sing"], ["so", "we", "sing"])).toEqual({ matched: 3, missing: [1], extra: [] });
+});
+
+test("a clipped fragment at a cut edge is not excused as a spelling variant", () => {
+  const expected = [w("Amma", 1, 1.4), w("sings", 1.5, 1.9), w("today", 3, 3.4)];
+  const keep: [number, number][] = [[0.9, 2.1], [2.9, 3.6]];
+  const out = [w("ma", 0.15, 0.3), w("sings", 0.35, 0.75), w("today", 1.32, 1.72)];
+  const d = diffWords(["amma", "sings", "today"], ["ma", "sings", "today"]);
+  const [lost] = classifyMissing(expected, keep, out, d);
+  expect(lost).toMatchObject({ word: "Amma", edge: true, heardAs: null });
+});
+
+test("a misheard word mid-range is excused, and each extra excuses one word", () => {
+  const expected = [w("so", 1, 1.2), w("Umma", 1.3, 1.7), w("the", 1.8, 1.9), w("end", 2, 2.3)];
+  const out = [w("so", 0.1, 0.3), w("Amma", 0.4, 0.8), w("end", 1.1, 1.4)];
+  const d = diffWords(["so", "umma", "the", "end"], ["so", "amma", "end"]);
+  const result = classifyMissing(expected, [[0.9, 2.4]], out, d);
+  expect(result).toEqual([
+    { word: "Umma", source: 1.3, output: 0.4, edge: false, heardAs: "Amma" },
+    { word: "the", source: 1.8, output: 0.9, edge: false, heardAs: null },
+  ]);
+  expect(similarity("umma", "amma")).toBe(0.75);
 });

@@ -25,6 +25,8 @@
 //                          campaign id (<id>-designed, <id>-plain) for the analytics card
 //   --credit-amount=<a>    with --ab=plain: the credit, e.g. '$5' (a Shopify discount you created)
 //   --credit-code=<code>   with --ab=plain: its discount code; required for --send
+//   --repeat-winback       winback only: allow people who got an earlier win-back id (by default
+//                          anyone claimed under any winback-* id is skipped, so nobody gets two)
 //
 // Every real send is claimed at campaignLog/<id>/<uid> first, so reruns continue
 // where the last run stopped and nobody gets the same campaign twice. A send the
@@ -61,7 +63,9 @@ function parseArgs(argv) {
   const [kind, ...rest] = argv;
   const opts = { kind, mode: "dry-run", toMe: 6, max: 2000, rate: 10, audience: "active", via: "ses" };
   for (const arg of rest) {
-    const [key, value] = arg.replace(/^--/, "").split("=");
+    const flag = arg.replace(/^--/, "");
+    const eq = flag.indexOf("=");
+    const [key, value] = eq < 0 ? [flag, undefined] : [flag.slice(0, eq), flag.slice(eq + 1)];
     if (key === "dry-run") opts.mode = "dry-run";
     else if (key === "to-me") {
       opts.mode = "to-me";
@@ -81,6 +85,7 @@ function parseArgs(argv) {
     else if (key === "ab") opts.ab = value;
     else if (key === "credit-amount") opts.creditAmount = value;
     else if (key === "credit-code") opts.creditCode = value;
+    else if (key === "repeat-winback") opts.repeatWinback = true;
     else throw new Error(`Unknown option --${key}`);
   }
   if (!["winback", "features"].includes(kind)) throw new Error("First argument must be winback or features");
@@ -99,7 +104,8 @@ function parseArgs(argv) {
     if (kind !== "winback") throw new Error("--ab=plain works with the winback campaign only");
     if (!opts.id) throw new Error("--ab=plain needs --id, e.g. --id=winback-2026-12");
     const hasCredit = opts.creditAmount && opts.creditCode;
-    if (opts.mode === "send" && !hasCredit) throw new Error("--ab=plain --send needs --credit-amount and --credit-code (a real Shopify discount)");
+    if (opts.mode === "send" && (!hasCredit || opts.creditCode === PREVIEW_CREDIT.code))
+      throw new Error("--ab=plain --send needs --credit-amount and --credit-code (a real Shopify discount)");
     opts.credit = hasCredit ? { amount: opts.creditAmount, code: opts.creditCode } : PREVIEW_CREDIT;
   }
   opts.id ||= `${kind}-2026-11`;
@@ -165,9 +171,13 @@ async function buildRecipients(opts, db, now) {
     read(db, "emailOptOut"),
     read(db, `campaignLog/${opts.id}`),
   ]);
-  // With --ab, someone claimed in either arm (or the base id) is already done.
-  if (opts.ab)
-    for (const arm of ["designed", "plain"]) Object.assign(claimed, await read(db, `campaignLog/${opts.id}-${arm}`));
+  // Nobody gets two win-backs: anyone claimed under any winback-* id (another
+  // wave, either A/B arm, campaign-tick's default id) is done, with or
+  // without --ab, unless --repeat-winback.
+  if (opts.kind === "winback" && !opts.repeatWinback) {
+    const logs = await read(db, "campaignLog");
+    for (const [id, log] of Object.entries(logs)) if (id.startsWith("winback")) Object.assign(claimed, log || {});
+  }
   const bhajans = JSON.parse(fs.readFileSync(path.join(root, "public/bhajan-index2.json"), "utf8"));
   const music = JSON.parse(fs.readFileSync(path.join(root, "public/bhajan-music.json"), "utf8"));
   const stats = campaigns.indexStats(bhajans);
@@ -185,6 +195,11 @@ async function buildRecipients(opts, db, now) {
   const skipped = {};
   const skip = (why) => (skipped[why] = (skipped[why] || 0) + 1);
   const seenEmails = new Set();
+  // An address already mailed under a claimed uid isn't mailed again under another uid.
+  for (const uid of pool) {
+    const address = claimed[uid] && users.get(uid)?.email?.trim().toLowerCase();
+    if (address) seenEmails.add(address);
+  }
   const recipients = [];
   for (const uid of pool) {
     const user = users.get(uid);

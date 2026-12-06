@@ -24,9 +24,17 @@ start mid-sentence or drop a word.
   ends run early, so 0.25 s is kept after a word and 0.12 s before one.
 - **Retakes are flagged, not dropped,** unless `--drop-retakes` (keeps the
   later take) or an `overrides.json` range says so, as in the original skill.
-- **The gate:** every kept source word must come back from a transcript of
-  the output, no word may straddle a cut, and no join may be silent for more
-  than 0.3 s. Substitutions within 0.5 s count as spelling variants.
+- **The gate**, judged on a transcript of the output. A run fails if:
+  - a word straddles a cut;
+  - a word is lost at a cut edge, meaning the first or last kept word of a
+    range, including the output's start and end;
+  - a join is silent for longer than `--min`;
+  - fewer than 90% of kept words come back.
+- **Mishearings.** A word heard differently mid-range is reported, not
+  failed. At a cut edge the replacement must be close in spelling and length,
+  so a clipped fragment is never excused as a mishearing. The first version
+  allowed this, and so did its "within 1 s of a join" rule; review caught
+  both before merge.
 
 ## Rejected
 

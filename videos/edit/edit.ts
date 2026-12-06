@@ -25,7 +25,7 @@ const PRE = 0.12; // kept before a word starts
 const POST = 0.25; // kept after a word ends
 const FADE_IN = 0.008;
 const FADE_OUT = 0.015;
-const JOIN_DEAD_AIR = 0.3; // a join quieter than this long is flagged
+const MIN_MATCH = 0.9; // share of kept words that must come back from the re-transcript
 const RETAKE_WORDS = 6; // segments starting with the same 6 words are retakes
 const RETAKE_LOOKAHEAD = 3;
 
@@ -178,6 +178,63 @@ export function diffWords(expected: string[], got: string[]) {
   return { matched: dp[0][0], missing, extra };
 }
 
+/** 1 minus the edit distance over the longer length (1 = same word). */
+export function similarity(x: string, y: string) {
+  if (!x.length || !y.length) return 0;
+  const row = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i += 1) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= y.length; j += 1) {
+      const next = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (x[i - 1] === y[j - 1] ? 0 : 1));
+      prev = next;
+    }
+  }
+  return 1 - row[y.length] / Math.max(x.length, y.length);
+}
+
+/**
+ * Sorts each word the re-transcript lost into a clip or a mishearing.
+ * - `edge`: the first or last kept word of a range, the only words a cut can
+ *   clip (this includes the very start and end of the output).
+ * - `heardAs`: an unmatched output word near the same spot that is plausibly
+ *   the same word misheard ("Umma"/"Amma"). Each extra excuses one word. At a
+ *   cut edge it must be close in spelling and length, so a clipped fragment
+ *   ("ma" for "Amma") is not excused; elsewhere any nearby word counts.
+ */
+export function classifyMissing(expected: Word[], keep: Range[], outWords: Word[], d: { missing: number[]; extra: number[] }) {
+  const edges = new Set<number>();
+  for (const [a, b] of keep) {
+    const inRange = expected.map((w, i) => (w.s >= a && w.e <= b ? i : -1)).filter((i) => i >= 0);
+    if (inRange.length) edges.add(inRange[0]).add(inRange[inRange.length - 1]);
+  }
+  const outTime = (sourceT: number) => {
+    let t = 0;
+    for (const [a, b] of keep) {
+      if (sourceT <= b) return t + Math.max(0, sourceT - a);
+      t += b - a;
+    }
+    return t;
+  };
+  const free = new Set(d.extra);
+  return d.missing.map((k) => {
+    const w = expected[k];
+    const at = outTime(w.s);
+    const edge = edges.has(k);
+    const target = norm(w.w);
+    const pick = [...free].find((j) => {
+      const x = outWords[j];
+      if (Math.abs(x.s - at) > 0.5) return false;
+      if (!edge) return true;
+      const heard = norm(x.w);
+      return similarity(target, heard) >= 0.5 && heard.length / Math.max(1, target.length) >= 0.6;
+    });
+    if (pick !== undefined) free.delete(pick);
+    return { word: w.w, source: w.s, output: round(at), edge, heardAs: pick !== undefined ? outWords[pick].w : null };
+  });
+}
+
 /** Where each kept range starts in the output timeline. */
 const joinTimes = (keep: Range[]) => {
   const out: { at: number; source: number }[] = [];
@@ -202,8 +259,8 @@ function silences(media: string, noiseDb = -35, minDur = 0.2): Range[] {
  * The proof. Every source word inside a kept range must come back from a
  * fresh transcript of the output (spelling aside); a word cut in half or a
  * clip starting mid-sentence shows up as a missing word next to a join.
- * Words that straddle a cut are flagged directly. Joins that are silent for
- * more than 0.3 s are flagged as dead air.
+ * Words that straddle a cut are flagged directly. Joins silent for longer
+ * than the pause threshold (--min) are flagged as dead air.
  */
 function validate(ws: string) {
   const src = readJson<{ file: string }>(join(ws, "source.json"));
@@ -219,41 +276,28 @@ function validate(ws: string) {
   const d = diffWords(expectedWords.map((w) => norm(w.w)), outWords.map((w) => norm(w.w)));
 
   const joins = joinTimes(p.keep);
-  // Map each missing word to the nearest join in the output timeline.
-  const outTime = (sourceT: number) => {
-    let t = 0;
-    for (const [a, b] of p.keep) {
-      if (sourceT <= b) return t + Math.max(0, sourceT - a);
-      t += b - a;
-    }
-    return t;
-  };
-  // A missing word with a different word heard in its place (within 0.5 s) is
-  // a spelling variant ("Amma"/"Umma"), not a clip.
-  const extras = d.extra.map((k) => outWords[k]);
-  const missing = d.missing.map((k) => {
-    const w = expectedWords[k];
-    const at = outTime(w.s);
-    const near = joins.find((j) => Math.abs(j.at - at) < 1.0);
-    const heardAs = extras.find((x) => Math.abs(x.s - at) < 0.5)?.w ?? null;
-    return { word: w.w, source: w.s, output: round(at), nearJoin: near ? near.at : null, heardAs };
-  });
+  const missing = classifyMissing(expectedWords, p.keep, outWords, d);
+  // A join silent for longer than the pause threshold means a pause survived.
+  const maxQuiet = Number(readJson<{ min?: number }>(join(ws, "source.json")).min ?? 0.6);
   const quiet = silences(out, -40, 0.05);
   const deadAir = joins
     .map((j) => {
       const s = quiet.find(([a, b]) => a <= j.at + 0.02 && b >= j.at - 0.02);
       return s ? { at: j.at, silence: round(Math.min(s[1], 1e9) - s[0]) } : null;
     })
-    .filter((x): x is { at: number; silence: number } => !!x && x.silence > JOIN_DEAD_AIR);
+    .filter((x): x is { at: number; silence: number } => !!x && x.silence > maxQuiet);
 
   const before = p.duration;
   const after = duration(out);
-  // Words dropped at a join (a clipped start or end) fail the cut. A missing
-  // word far from any join is a transcription disagreement, reported only.
+  // A lost word at a cut edge fails the cut. A lost word mid-range is a
+  // transcription disagreement, reported only, unless so many are lost that
+  // the audio itself is suspect.
+  const share = expectedWords.length ? d.matched / expectedWords.length : 0;
   const failures = [
     ...straddling.map((w) => `word cut in half at ${w.s}s: "${w.w}"`),
-    ...missing.filter((m) => m.nearJoin !== null && !m.heardAs).map((m) => `"${m.word}" missing next to the join at ${m.nearJoin}s (source ${m.source}s)`),
+    ...missing.filter((m) => m.edge && !m.heardAs).map((m) => `"${m.word}" lost at a cut edge (output ${m.output}s, source ${m.source}s)`),
     ...deadAir.map((x) => `dead air at join ${x.at}s (${x.silence}s silent)`),
+    ...(share < MIN_MATCH ? [`only ${Math.round(share * 100)}% of kept words came back (need ${MIN_MATCH * 100}%)`] : []),
   ];
   const report = {
     source: src.file,
@@ -278,7 +322,7 @@ function validate(ws: string) {
     `- ${report.durationBefore}s → ${report.durationAfter}s (${report.removedSeconds}s removed, ${report.cuts} cuts, ${report.retakesFlagged} retakes flagged)`,
     `- Words: ${d.matched} of ${expectedWords.length} expected came back (${outWords.length} transcribed)`,
     ...(failures.length ? ["", "## Failures", ...failures.map((f) => `- ${f}`)] : []),
-    ...(missing.length ? ["", "## Missing words", ...missing.map((m) => `- "${m.word}" at ${m.output}s${m.heardAs ? `, heard as "${m.heardAs}"` : ""}${m.nearJoin !== null ? ` (join ${m.nearJoin}s)` : ""}`)] : []),
+    ...(missing.length ? ["", "## Missing words", ...missing.map((m) => `- "${m.word}" at ${m.output}s${m.heardAs ? `, heard as "${m.heardAs}"` : ""}${m.edge ? " (cut edge)" : ""}`)] : []),
     ...(p.retakes.length ? ["", "## Retakes", ...p.retakes.map((r) => `- "${r.text}" at ${r.first}s, again at ${r.again}s`)] : []),
   ].join("\n");
   writeFileSync(join(ws, "report.md"), md + "\n");

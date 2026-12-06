@@ -24,14 +24,18 @@ its own: `bun videos/edit/edit.ts plan|render|validate <ws>`.
 
 1. **Run** on the raw recording. Pauses of `--min` seconds or more shrink to
    `--keep` seconds. Speech keeps 0.12 s before and 0.25 s after each word.
-2. **Read `report.md`.** PASS needs three things: every kept source word comes
-   back from the re-transcript, no word straddles a cut, and no join is
-   silent for more than 0.3 s.
-   - A word missing next to a join means a clipped start or end. Fix it with
+2. **Read `report.md`.** PASS needs four things:
+   - no word straddles a cut;
+   - no word is lost at a cut edge, meaning the first or last kept word of a range;
+   - no join is silent for longer than `--min`;
+   - at least 90% of kept words come back from the re-transcript.
+
+   What to do with what it reports:
+   - A word lost at a cut edge is a clipped start or end. Fix it with
      `overrides.json` `{"keep": [[a, b]]}` around that word, then rerun
      `plan`, `render` and `validate`.
-   - A word missing far from any join is a transcription disagreement.
-     Listen to that spot before changing anything.
+   - A word lost mid-range with another word heard in its place is a
+     mishearing. Listen to that spot before changing anything.
 3. **Retakes** are only flagged by default (`## Retakes` in the report): a
    segment whose first 3 to 6 words reappear at the start of one of the next 3
    segments. Watch both takes. Then either rerun with `--drop-retakes`, which
