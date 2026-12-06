@@ -31,8 +31,18 @@ const read = (storage, key) => {
   }
 };
 
+// Some browsers throw on any localStorage access when site data is blocked.
+const localStore = () => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
 /** Reads the banner inputs from localStorage (set by Login.jsx and syncUserData). */
-export const renewBannerState = (storage = localStorage, now = Date.now()) => {
+export const renewBannerState = (storage = localStore(), now = Date.now()) => {
+  if (!storage) return { due: false, expiresOn: NaN };
   const expiresOn = read(storage, "expiresOn");
   return {
     due: renewBannerDue({ uid: read(storage, "uid"), expiresOn, dismissedAt: read(storage, DISMISS_KEY), now }),
@@ -40,9 +50,9 @@ export const renewBannerState = (storage = localStorage, now = Date.now()) => {
   };
 };
 
-export const dismissRenewBanner = (storage = localStorage, now = Date.now()) => {
+export const dismissRenewBanner = (storage = localStore(), now = Date.now()) => {
   try {
-    storage.setItem(DISMISS_KEY, String(now));
+    storage?.setItem(DISMISS_KEY, String(now));
   } catch {
     // Private mode: the banner just comes back next visit.
   }

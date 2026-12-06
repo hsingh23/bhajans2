@@ -10,20 +10,25 @@ import { pickWelcomeSongs } from "./lapsedSongs";
  */
 const WelcomeBack = ({ uid, name, favorites, bhajans, load = loadFirebase }) => {
   const [views, setViews] = useState(null);
-  const hasFavorites = Object.values(favorites || {}).some(Boolean);
 
+  // Always read the account's own view counts: they order the favorites, and
+  // stand in when none of the favorites is still in the index.
   useEffect(() => {
-    if (!uid || hasFavorites) return undefined;
+    if (!uid) return undefined;
     let cancelled = false;
     load()
       .then(({ checkRefOnce }) => checkRefOnce(`songViews/${uid}`))
       .then((value) => !cancelled && setViews(value || {}))
-      .catch((error) => console.warn("Could not load song views", error));
+      .catch((error) => {
+        console.warn("Could not load song views", error);
+        if (!cancelled) setViews({});
+      });
     return () => {
       cancelled = true;
     };
-  }, [uid, hasFavorites, load]);
+  }, [uid, load]);
 
+  if (views === null) return null;
   const { source, songs } = pickWelcomeSongs({ favorites, views, bhajans });
   if (!songs.length) return null;
 

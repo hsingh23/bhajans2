@@ -49,12 +49,19 @@ describe("isLapsed", () => {
 });
 
 describe("WelcomeBack", () => {
-  it("shows favorites without reading song views", () => {
-    const load = vi.fn();
-    render(<WelcomeBack uid='u' name='Asha' favorites={{ "sri rama (sanskrit)": "1" }} bhajans={bhajans} load={load} />);
-    expect(screen.getByRole("heading", { name: "Welcome back, Asha" })).toBeInTheDocument();
-    expect(screen.getByText("Sri Rama (Sanskrit)")).toBeInTheDocument();
-    expect(load).not.toHaveBeenCalled();
+  it("shows favorites, ordered by the account's own views", async () => {
+    const checkRefOnce = vi.fn().mockResolvedValue({ "sri rama (sanskrit)": 7 });
+    render(<WelcomeBack uid='u' name='Asha' favorites={{ "amma amma (malayalam)": "1", "sri rama (sanskrit)": "1" }} bhajans={bhajans} load={() => Promise.resolve({ checkRefOnce })} />);
+    expect(await screen.findByRole("heading", { name: "Welcome back, Asha" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Sri Rama (Sanskrit)", "Amma Amma (Malayalam)"]);
+    expect(screen.getByText(/Your favorites/)).toBeInTheDocument();
+  });
+
+  it("falls back to viewed songs when no favorite is still in the index", async () => {
+    const checkRefOnce = vi.fn().mockResolvedValue({ "radhe govinda (hindi)": 2 });
+    render(<WelcomeBack uid='u' favorites={{ "renamed song": "1" }} bhajans={bhajans} load={() => Promise.resolve({ checkRefOnce })} />);
+    expect(await screen.findByText("Radhe Govinda (Hindi)")).toBeInTheDocument();
+    expect(screen.getByText(/sang most/)).toBeInTheDocument();
   });
 
   it("reads the account's own song views when it has no favorites", async () => {

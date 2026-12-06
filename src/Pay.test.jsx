@@ -102,10 +102,10 @@ describe('Pay welcome back', () => {
     localStorage.uid = 'u1';
   });
 
-  it("shows a lapsed member's own songs above the plans", () => {
+  it("shows a lapsed member's own songs above the plans", async () => {
     localStorage.expiresOn = String(Date.UTC(2020, 7, 30));
     renderPay({ favorites, bhajans });
-    expect(screen.getByRole('heading', { name: /Welcome back/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Welcome back/ }, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByText('Sri Rama (Sanskrit)')).toBeInTheDocument();
   });
 
