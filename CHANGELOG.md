@@ -13,6 +13,10 @@ through the present.
 
 ## 2026-12-06
 
+- **feat: plain-text win-back from Harsh with an earned credit, A/B against the designed email (built, not sent)**
+  - `send-campaign.cjs winback --ab=plain --id=<id>` splits lapsed members 50/50 by uid into `<id>-designed` and `<id>-plain`, so the analytics campaign card compares the arms. Nobody gets both.
+  - The plain note is one line naming their top song, one renew link, and "you opened N bhajans with us, so you've earned <amount> off your next year" with a code. Real sends need `--credit-amount` and `--credit-code` (a Shopify discount); previews use a placeholder.
+
 - **feat: year-in-songs renewal reminder (built, not enabled)**
   - The 7-day and 1-day reminder can open with the member's 3 most-viewed bhajans (with lyrics links) and favorites count, and offer 1 year ($10) and 5 years ($40, $8 a year). With nothing personal to show, or if the lookup fails, the plain reminder goes out.
   - 10% of subscriptions stay on the plain copy (stable per subscription end date); the copy sent is recorded per reminder for comparing renewals.

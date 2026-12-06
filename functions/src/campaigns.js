@@ -394,6 +394,31 @@ function renderNews({ name, subject, body, postalAddress, unsubscribeUrl }) {
 }
 
 /**
+ * Plain-text win-back from Harsh: one short line, one link, and a credit the
+ * member earned by singing with us. The B arm against renderWinback.
+ * `songs`: output of resolveSongs; `credit`: { amount: "$5", code: "SING5" }
+ * (a Shopify discount the owner creates; send-campaign refuses real sends
+ * without one); `views`/`favorites`: how many songs they opened / saved.
+ */
+function renderWinbackPlain({ name, songs = { songs: [] }, credit, opened = 0, saved = 0, campaign, postalAddress, unsubscribeUrl }) {
+  if (!credit?.amount || !credit?.code) throw new Error("renderWinbackPlain needs credit.amount and credit.code");
+  const first = songs.songs?.[0]?.title;
+  const line = first ? `${first} is still here. Come sing it with us again?` : "Your bhajans are still here. Come sing with us again?";
+  const earned =
+    opened > 0
+      ? `You opened ${opened === 1 ? "1 bhajan" : `${opened} bhajans`} with us, so you've earned ${credit.amount} off your next year.`
+      : saved > 0
+        ? `You saved ${saved === 1 ? "1 favorite" : `${saved} favorites`} with us, so you've earned ${credit.amount} off your next year.`
+        : `As a past member, you've earned ${credit.amount} off your next year.`;
+  const payUrl = track("/pay", campaign, "renew");
+  const reason = "You’re receiving this because you had a Sing with Amma subscription.";
+  const address = postalAddress ?? POSTAL_ADDRESS;
+  const text = `${name ? `Hi ${name},` : "Hi,"}\n\n${line}\n\n${earned} Use code ${credit.code} at checkout: ${payUrl}\n\nHarsh\nSing with Amma · ${ORIGIN}\n\n${reason}\nUnsubscribe: ${unsubscribeUrl || `reply with "unsubscribe" or write to ${SUPPORT}`}${address ? `\n${address}` : ""}`;
+  const subject = first ? `Still singing ${first}?` : "A note from Harsh at Sing with Amma";
+  return { subject, text, html: null };
+}
+
+/**
  * One recipient's email, provider-neutral. With an https unsubscribe URL the
  * headers allow RFC 8058 one-click unsubscribe (Gmail/Yahoo show a button).
  */
@@ -460,6 +485,7 @@ module.exports = {
   renderWinback,
   renderFeatures,
   renderNews,
+  renderWinbackPlain,
   FOUNDER,
   emailMessage,
   toMailjet,

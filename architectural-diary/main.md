@@ -26,6 +26,7 @@ under `decisions/`.
 | 013 | 2026-12 | Own-row reads for /paid, /admin, /beta and /confirmBeta | [013-own-row-reads-for-paid-admin-beta](decisions/013-own-row-reads-for-paid-admin-beta.md) |
 | 014 | 2026-12 | In-app renewal nudges: renew banner and welcome-back songs | [014-in-app-renewal-nudges](decisions/014-in-app-renewal-nudges.md) |
 | 015 | 2026-12 | Year-in-songs renewal reminder, off by default with a 10% holdout | [015-year-in-songs-renewal-reminder](decisions/015-year-in-songs-renewal-reminder.md) |
+| 016 | 2026-12 | Plain-text win-back with an earned credit, split 50/50 | [016-plain-text-winback-ab](decisions/016-plain-text-winback-ab.md) |
 
 ## Reading the history in broad strokes
 

@@ -158,3 +158,31 @@ test("the monthly note is plain text from Harsh with the unsubscribe link and po
   assert.equal(ses.Content.Simple.Body.Text.Data, news.text);
   assert.equal("HTMLPart" in c.toMailjet(message), false);
 });
+
+test("plain win-back: one line, one link, an earned credit, from Harsh, with the unsubscribe footer", () => {
+  const plain = c.renderWinbackPlain({
+    name: "Uma",
+    songs: { songs: [{ title: "Sri Rama (Sanskrit)" }] },
+    credit: { amount: "$5", code: "SING5" },
+    opened: 14,
+    campaign: "winback-2026-12-plain",
+    unsubscribeUrl: "https://x.test/u?u=1",
+  });
+  assert.equal(plain.html, null);
+  assert.equal(plain.subject, "Still singing Sri Rama (Sanskrit)?");
+  assert.match(plain.text, /^Hi Uma,\n\nSri Rama \(Sanskrit\) is still here\. Come sing it with us again\?\n\n/);
+  assert.match(plain.text, /You opened 14 bhajans with us, so you've earned \$5 off your next year\. Use code SING5 at checkout: https:\/\/sing\.withamma\.com\/pay\?.*utm_campaign=winback-2026-12-plain/);
+  assert.equal((plain.text.match(/https:\/\/sing\.withamma\.com\/pay/g) || []).length, 1, "one link to renew");
+  assert.match(plain.text, /\nHarsh\nSing with Amma/);
+  assert.match(plain.text, /Unsubscribe: https:\/\/x\.test\/u\?u=1\n/);
+  assert.match(plain.text, new RegExp(c.POSTAL_ADDRESS));
+  assert.doesNotMatch(plain.text, /The Sing with Amma team/);
+});
+
+test("plain win-back credit reason falls back to favorites, then membership, and needs a code", () => {
+  const credit = { amount: "$5", code: "SING5" };
+  assert.match(c.renderWinbackPlain({ credit, saved: 1 }).text, /You saved 1 favorite with us/);
+  assert.match(c.renderWinbackPlain({ credit }).text, /As a past member, you've earned \$5 off/);
+  assert.match(c.renderWinbackPlain({ credit }).subject, /A note from Harsh/);
+  assert.throws(() => c.renderWinbackPlain({ credit: { amount: "$5" } }), /credit/);
+});

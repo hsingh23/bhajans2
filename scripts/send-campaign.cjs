@@ -20,6 +20,11 @@
 //   --postal-address=<a>   override the footer address (default MA Center Chicago)
 //   --out=<dir>            where dry-run files go (default node_modules/.cache/campaigns/<id>)
 //   --skip-manual          leave out accounts an admin granted by hand (paid/<uid>/manual)
+//   --ab=plain             winback only: split 50/50 by uid between the designed email and a
+//                          plain-text note from Harsh with an earned credit; each arm is its own
+//                          campaign id (<id>-designed, <id>-plain) for the analytics card
+//   --credit-amount=<a>    with --ab=plain: the credit, e.g. '$5' (a Shopify discount you created)
+//   --credit-code=<code>   with --ab=plain: its discount code; required for --send
 //
 // Every real send is claimed at campaignLog/<id>/<uid> first, so reruns continue
 // where the last run stopped and nobody gets the same campaign twice. A send the
@@ -45,6 +50,9 @@ const campaigns = require("../functions/src/campaigns.js");
 const { unsubscribeUrl } = require("../functions/src/unsubscribe.js");
 
 const OPERATOR = { email: "hisingh1@gmail.com", name: "Harsh Singh" };
+const crypto = require("node:crypto");
+// Placeholder credit for previews and --to-me tests only; real sends refuse it.
+const PREVIEW_CREDIT = { amount: "$5", code: "[CODE-NOT-SET]" };
 const DAY = 86400000;
 const RECENT_REMINDER_GAP = 7 * DAY; // renewal reminders just reached these people
 const TEST_ACCOUNT = /(@example\.(com|org)$)|(@maxric\.com$)|(^test-create-account)|(\+test@)/i;
@@ -70,6 +78,9 @@ function parseArgs(argv) {
     else if (key === "only") opts.only = value;
     else if (key === "news") opts.newsFile = value;
     else if (key === "rate") opts.rate = Number(value);
+    else if (key === "ab") opts.ab = value;
+    else if (key === "credit-amount") opts.creditAmount = value;
+    else if (key === "credit-code") opts.creditCode = value;
     else throw new Error(`Unknown option --${key}`);
   }
   if (!["winback", "features"].includes(kind)) throw new Error("First argument must be winback or features");
@@ -82,6 +93,14 @@ function parseArgs(argv) {
     opts.news = { subject: match[1].trim(), body: match[2].trim() };
     // A news id is its own campaign: never reuse the claims of the feature-list email.
     if (!opts.id) throw new Error("--news needs --id, e.g. --id=features-2026-12");
+  }
+  if (opts.ab) {
+    if (opts.ab !== "plain") throw new Error("--ab supports only 'plain'");
+    if (kind !== "winback") throw new Error("--ab=plain works with the winback campaign only");
+    if (!opts.id) throw new Error("--ab=plain needs --id, e.g. --id=winback-2026-12");
+    const hasCredit = opts.creditAmount && opts.creditCode;
+    if (opts.mode === "send" && !hasCredit) throw new Error("--ab=plain --send needs --credit-amount and --credit-code (a real Shopify discount)");
+    opts.credit = hasCredit ? { amount: opts.creditAmount, code: opts.creditCode } : PREVIEW_CREDIT;
   }
   opts.id ||= `${kind}-2026-11`;
   if (!/^[a-z0-9-]{3,40}$/.test(opts.id)) throw new Error("--id: lowercase letters, digits and dashes only");
@@ -134,6 +153,9 @@ const firstName = (user, record) =>
 const longDate = (ms) =>
   new Date(ms).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
+/** Stable 50/50 split by uid for --ab=plain. */
+const armFor = (uid) => (crypto.createHash("sha256").update(`winback-ab:${uid}`).digest()[0] % 2 ? "plain" : "designed");
+
 async function buildRecipients(opts, db, now) {
   const [paid, favorites, views, admins, optOut, claimed] = await Promise.all([
     read(db, "paid"),
@@ -143,6 +165,9 @@ async function buildRecipients(opts, db, now) {
     read(db, "emailOptOut"),
     read(db, `campaignLog/${opts.id}`),
   ]);
+  // With --ab, someone claimed in either arm (or the base id) is already done.
+  if (opts.ab)
+    for (const arm of ["designed", "plain"]) Object.assign(claimed, await read(db, `campaignLog/${opts.id}-${arm}`));
   const bhajans = JSON.parse(fs.readFileSync(path.join(root, "public/bhajan-index2.json"), "utf8"));
   const music = JSON.parse(fs.readFileSync(path.join(root, "public/bhajan-music.json"), "utf8"));
   const stats = campaigns.indexStats(bhajans);
@@ -182,11 +207,24 @@ async function buildRecipients(opts, db, now) {
     const favs = campaigns.resolveSongs({ favorites: favorites[uid], views: views[uid] }, bhajans, music, { campaign: opts.id });
     const songs = favs.source === "viewed" ? "viewed" : favs.total ? "favorites" : "none";
     const name = firstName(user, record);
+    const arm = opts.ab ? armFor(uid) : null;
+    const campaignId = arm ? `${opts.id}-${arm}` : opts.id;
     const render = (link) =>
-      opts.news
+      arm === "plain"
+        ? campaigns.renderWinbackPlain({
+            name,
+            songs: favs,
+            credit: opts.credit,
+            opened: Object.values(views[uid] || {}).filter((n) => Number(n) > 0).length,
+            saved: Object.values(favorites[uid] || {}).filter(Boolean).length,
+            campaign: campaignId,
+            postalAddress: opts.postalAddress,
+            unsubscribeUrl: link,
+          })
+        : opts.news
         ? campaigns.renderNews({ name, ...opts.news, postalAddress: opts.postalAddress, unsubscribeUrl: link })
         : opts.kind === "winback"
-        ? campaigns.renderWinback({ name, expiredOn: expiresOn, favorites: favs, stats, campaign: opts.id, now, postalAddress: opts.postalAddress, unsubscribeUrl: link })
+        ? campaigns.renderWinback({ name, expiredOn: expiresOn, favorites: favs, stats, campaign: campaignId, now, postalAddress: opts.postalAddress, unsubscribeUrl: link })
         : campaigns.renderFeatures({
             name,
             active,
@@ -204,7 +242,7 @@ async function buildRecipients(opts, db, now) {
       opts.kind === "winback"
         ? now - expiresOn <= 90 * DAY ? "lapsed <90d" : now - expiresOn <= 365 * DAY ? "lapsed 90d-1y" : "lapsed >1y"
         : !record ? "never paid" : active ? "active" : "lapsed";
-    recipients.push({ uid, email, name, segment, expiresOn, favorites: favs.source === "favorites" ? favs.total : 0, songs, manual: !!record?.manual, rendered, render, link });
+    recipients.push({ uid, email, name, segment: arm ? `${segment} ${arm}` : segment, arm, campaignId, expiresOn, favorites: favs.source === "favorites" ? favs.total : 0, songs, manual: !!record?.manual, rendered, render, link });
   }
   // Most recent lapsers first: they are likeliest to come back, and a capped run reaches them first.
   recipients.sort((a, b) => (b.expiresOn || 0) - (a.expiresOn || 0));
@@ -274,7 +312,7 @@ function writeDryRun(opts, recipients, summary) {
   for (const [key, r] of picks) {
     const file = `preview-${key.replace(/[^a-z0-9-]+/gi, "_")}`;
     if (r.rendered.html) write(`${file}.html`, r.rendered.html);
-    write(`${file}.txt`, `From: ${(opts.news ? campaigns.FOUNDER : { name: "Sing with Amma" }).name}\nSubject: ${r.rendered.subject}\n\n${r.rendered.text}\n`);
+    write(`${file}.txt`, `From: ${(opts.news || r.arm === "plain" ? campaigns.FOUNDER : { name: "Sing with Amma" }).name}\nSubject: ${r.rendered.subject}\n\n${r.rendered.text}\n`);
   }
 }
 
@@ -311,7 +349,7 @@ async function main() {
     if (!chosen.length) console.log(`No recipient matches variant "${opts.only}".`);
     for (const r of chosen.slice(0, opts.toMe)) {
       const rendered = r.render(testLink);
-      const message = campaigns.emailMessage({ ...OPERATOR, rendered, campaign: `${opts.id}-test`, unsubscribeUrl: testLink, from: opts.news ? campaigns.FOUNDER : undefined });
+      const message = campaigns.emailMessage({ ...OPERATOR, rendered, campaign: `${r.campaignId}-test`, unsubscribeUrl: testLink, from: opts.news || r.arm === "plain" ? campaigns.FOUNDER : undefined });
       message.subject = `[TEST ${opts.via} ${r.segment}${r.songs === "favorites" ? "" : r.songs === "viewed" ? ", viewed songs, no favorites" : ", no favorites"}] ${message.subject}`;
       try {
         await send(message);
@@ -331,20 +369,20 @@ async function main() {
   let sent = 0;
   let failed = 0;
   for (const r of queue) {
-    const ref = db.ref(`campaignLog/${opts.id}/${r.uid}`);
+    const ref = db.ref(`campaignLog/${r.campaignId}/${r.uid}`);
     const claim = await ref.transaction((current) => (current ? undefined : { at: now, status: "sending" }));
     if (!claim.committed) continue;
     const started = Date.now();
     let messageId;
     try {
-      messageId = await send(campaigns.emailMessage({ email: r.email, name: r.name, rendered: r.rendered, campaign: opts.id, unsubscribeUrl: r.link, from: opts.news ? campaigns.FOUNDER : undefined }));
+      messageId = await send(campaigns.emailMessage({ email: r.email, name: r.name, rendered: r.rendered, campaign: r.campaignId, unsubscribeUrl: r.link, from: opts.news || r.arm === "plain" ? campaigns.FOUNDER : undefined }));
     } catch (error) {
       // The provider refused it, so nobody got it: release the claim for a later run.
       failed += 1;
       await ref.remove().catch((e) => console.error(`Could not release claim for ${r.uid}: ${e.message}`));
       // Kept for the admin analytics campaign card (failed = refused and not sent later).
       await db
-        .ref(`campaignFailures/${opts.id}/${r.uid}`)
+        .ref(`campaignFailures/${r.campaignId}/${r.uid}`)
         .set({ at: Date.now(), via: opts.via, error: String(error.name || "Error").slice(0, 60) })
         .catch((e) => console.error(`Could not record the failure for ${r.uid}: ${e.message}`));
       console.error(`Send failed for ${r.uid}: ${error.name || ""} ${error.message}`);
@@ -361,7 +399,7 @@ async function main() {
     await ref
       .set({ at: Date.now(), status: "sent", via: opts.via, messageId: messageId || "" })
       .catch((e) => console.error(`Sent to ${r.uid} but could not record it (claim kept): ${e.message}`));
-    await db.ref(`campaignFailures/${opts.id}/${r.uid}`).remove().catch(() => {});
+    await db.ref(`campaignFailures/${r.campaignId}/${r.uid}`).remove().catch(() => {});
     if ((sent + failed) % 50 === 0) console.log(`Progress: ${sent} sent, ${failed} failed of ${queue.length}`);
     await sleep(Math.max(0, gap - (Date.now() - started)));
   }
