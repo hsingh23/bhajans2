@@ -295,6 +295,29 @@ test("switch on: a hung lookup still sends one plain reminder and keeps the clai
   }
 });
 
+test("switch on: after one hung lookup the rest of the run skips lookups", async () => {
+  const realNow = Date.now;
+  Date.now = () => EXPIRES - 6.5 * DAY;
+  try {
+    const uids = [];
+    for (let i = 0; uids.length < 3; i += 1) if (reminderVariant(`u${i}`, EXPIRES, true) === "year") uids.push(`u${i}`);
+    let fetched = 0;
+    const job = loadReminderJob({
+      yearInSongs: true,
+      fetchImpl: (url, { signal }) => (fetched += 1, new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("aborted"))))),
+    });
+    for (const uid of uids) job.write(`paid/${uid}/expiresOn`, EXPIRES);
+    const started = realNow();
+    await job.run();
+    assert.equal(fetched, 1, "only the first member waits on the lookup");
+    assert.ok(realNow() - started < 12000, "one timeout, not one per member");
+    assert.deepEqual(job.emails.sort(), uids.map((u) => `${u}@example.com`).sort());
+    for (const uid of uids) assert.equal(job.tree.messages[uid].reminders[`${EXPIRES}_7d`].variant, "year-error");
+  } finally {
+    Date.now = realNow;
+  }
+});
+
 test("switch on: the holdout gets the plain copy without any lookup", async () => {
   const realNow = Date.now;
   Date.now = () => EXPIRES - 0.5 * DAY;

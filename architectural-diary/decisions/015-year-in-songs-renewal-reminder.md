@@ -32,6 +32,10 @@ the next deploy of the `default` functions.
 - **Recorded outside the send's try block.** A failed variant write must not
   release the email claim, which would resend an email that already went out
   (the existing retry test caught this).
+- **Lookups trip off for the run.** The first failed or timed-out lookup
+  turns lookups off for the rest of that run (plain copy, recorded as
+  `year-error`), and the function's timeout is 300 s, so an outage can't use
+  up the run while claimed reminders wait (Codex review, 2026-12-06).
 - **Switch in code.** `YEAR_IN_SONGS_ENABLED` in
   `functions/src/engagement.js`; while false every reminder is the plain copy
   and is recorded as `control`. The owner turned it on on 2026-12-06. Turning it on is a reviewed code change plus

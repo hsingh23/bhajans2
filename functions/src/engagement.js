@@ -177,6 +177,9 @@ exports.sendRenewalReminders = onSchedule(
     ...options,
     schedule: "every 6 hours",
     timeZone: "UTC",
+    // Reminders go out one by one after each is claimed; a run killed at the
+    // default 60 s would strand a claimed reminder that never gets sent.
+    timeoutSeconds: 300,
     secrets: [mailjetAuth],
   },
   async () => {
@@ -193,6 +196,9 @@ exports.sendRenewalReminders = onSchedule(
     let emails = 0;
     let pushes = 0;
     let failures = 0;
+    // One failed lookup (timeout, outage) turns lookups off for the rest of
+    // this run, so a slow database can't eat the run's time while emails wait.
+    let lookupsOff = false;
     for (const [uid, record] of Object.entries(due)) {
       const kind = reminderDue(record?.expiresOn, now);
       if (!kind) continue;
@@ -210,7 +216,8 @@ exports.sendRenewalReminders = onSchedule(
           const user = await getAuth().getUser(uid);
           if (user.email) {
             const variant = reminderVariant(uid, record.expiresOn);
-            const year = variant === "year" ? await yearInSongs(uid, { db }) : null;
+            const year = variant === "year" && !lookupsOff ? await yearInSongs(uid, { db }) : null;
+            if (variant === "year" && !year) lookupsOff = true;
             await renewalReminderEmail({
               email: user.email,
               name: user.displayName,

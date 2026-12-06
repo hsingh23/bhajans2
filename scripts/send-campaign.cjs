@@ -110,6 +110,10 @@ function parseArgs(argv) {
   }
   opts.id ||= `${kind}-2026-11`;
   if (!/^[a-z0-9-]{3,40}$/.test(opts.id)) throw new Error("--id: lowercase letters, digits and dashes only");
+  // The no-second-win-back check scans campaignLog ids starting with "winback",
+  // so an id outside that prefix would let its members get another win-back.
+  if (kind === "winback" && !opts.id.startsWith("winback-"))
+    throw new Error(`--id for the winback campaign must start with "winback-", e.g. --id=winback-2026-12 (got ${opts.id})`);
   if (!["ses", "mailjet"].includes(opts.via)) throw new Error("--via must be ses or mailjet");
   opts.postalAddress ||= process.env.CAMPAIGN_POSTAL_ADDRESS || undefined;
   opts.secret = process.env.UNSUBSCRIBE_SECRET;
