@@ -99,6 +99,7 @@ function loadReminderJob({ pushResults }) {
   const ref = (path) => ({
     get: async () => ({ val: () => structuredClone(read(path) ?? null) }),
     remove: async () => write(path, undefined),
+    set: async (value) => write(path, value),
     update: async (values) => Object.entries(values).forEach(([key, value]) => write(`${path}/${key}`, value)),
     transaction: async (fn) => {
       const next = fn(read(path) ?? null);
@@ -131,6 +132,7 @@ function loadReminderJob({ pushResults }) {
       }),
     },
     "./mail": { renewalReminderEmail: async (args) => emails.push(args.email) },
+    "./campaigns": require("../src/campaigns.js"),
   };
   const exports = {};
   vm.runInNewContext(fs.readFileSync(require.resolve("../src/engagement.js"), "utf8"), {
@@ -158,4 +160,76 @@ test("a transient push failure is retried without resending the email", async ()
 
   await job.run();
   assert.equal(job.pushes.length, 2, "a delivered push is not repeated");
+  assert.equal(job.tree.messages.u1.reminders[`${job.tree.paid.u1.expiresOn}_7d`].variant, "control", "plain copy while the feature is off");
+});
+
+// ------------------------------------------------ year-in-songs reminder
+
+const { renderRenewalYearInSongs } = require("../src/mail.js");
+const { reminderVariant, yearInSongs } = helpers;
+
+test("reminder copy stays plain while the feature is off", () => {
+  for (let i = 0; i < 50; i += 1) assert.equal(reminderVariant(`u${i}`, 123, false), "control");
+});
+
+test("about 10% of reminders are held out, stably per subscription end date", () => {
+  const picks = Array.from({ length: 4000 }, (_, i) => reminderVariant(`uid-${i}`, 1798272550414, true));
+  const held = picks.filter((v) => v === "holdout").length / picks.length;
+  assert.ok(held > 0.08 && held < 0.12, `holdout share ${held}`);
+  assert.ok(picks.every((v) => v === "holdout" || v === "year"));
+  assert.equal(reminderVariant("uid-7", 1798272550414, true), reminderVariant("uid-7", 1798272550414, true));
+});
+
+const fakeDb = (data) => ({ ref: (path) => ({ get: async () => ({ val: () => data[path] ?? null }) }) });
+const index = [
+  { n: "amma amma (malayalam)", l: ["vol1-12"] },
+  { n: "kanna... un ninaivil (tamil)", l: ["2016-40"] },
+  { n: "radhe govinda (hindi)", l: ["vol2-5"] },
+  { n: "sri rama (sanskrit)", l: ["vol4-77"] },
+];
+
+test("year in songs: top 3 by views with tracked lyrics links, and the favorites count", async () => {
+  const db = fakeDb({
+    "songViews/u1": { "kanna%2E%2E%2E un ninaivil (tamil)": 9, "sri rama (sanskrit)": 4, "amma amma (malayalam)": 2, "radhe govinda (hindi)": 1 },
+    "favorites/u1": { "sri rama (sanskrit)": "1", "radhe govinda (hindi)": "1" },
+  });
+  const year = await yearInSongs("u1", { db, loadIndex: async () => index });
+  assert.deepEqual(year.songs.map((s) => s.title), ["Kanna... Un Ninaivil (Tamil)", "Sri Rama (Sanskrit)", "Amma Amma (Malayalam)"]);
+  assert.match(year.songs[0].url, /^https:\/\/sing\.withamma\.com\/pdf\/2016-40\/1\/.*utm_campaign=renewal-reminder/);
+  assert.equal(year.favorites, 2);
+});
+
+test("year in songs gives up after the timeout so a claimed reminder still goes out", async () => {
+  const year = await yearInSongs("u1", { db: fakeDb({}), loadIndex: () => new Promise(() => {}), timeoutMs: 20 });
+  assert.equal(year, null);
+});
+
+test("year in songs returns null (plain reminder) when the index can't load", async () => {
+  const year = await yearInSongs("u1", { db: fakeDb({}), loadIndex: async () => { throw new Error("offline"); } });
+  assert.equal(year, null);
+});
+
+test("year-in-songs email names the songs, the favorites and both plans", () => {
+  const email = renderRenewalYearInSongs({
+    name: "Devi <b>",
+    daysLeft: 7,
+    validUntil: "December 13, 2026",
+    year: { songs: [{ title: "Sri Rama (Sanskrit)", url: "https://sing.withamma.com/pdf/vol4-77/3/sri" }, { title: "Amma Amma" }], favorites: 12 },
+  });
+  assert.match(email.subject, /^Keep singing Sri Rama \(Sanskrit\): a week left/);
+  assert.match(email.html, /Devi &lt;b&gt;/);
+  assert.match(email.html, /The 2 bhajans you sang most/);
+  assert.match(email.html, /saved 12 favorites/);
+  assert.match(email.html, /Renew 1 year · \$10/);
+  assert.match(email.html, /Renew 5 years · \$40 \(\$8 a year\)/);
+  assert.match(email.html, /<strong>December 13, 2026<\/strong>/);
+  assert.match(email.text, /- 5 years, \$40 \(\$8 a year\): https:\/\/sing\.withamma\.com\/pay\?.*utm_content=plan-5y/);
+  assert.match(email.text, /ends in 7 days, on December 13, 2026/);
+});
+
+test("year-in-songs email falls back to null with nothing personal, and handles favorites only", () => {
+  assert.equal(renderRenewalYearInSongs({ daysLeft: 7, validUntil: "x", year: { songs: [], favorites: 0 } }), null);
+  const favOnly = renderRenewalYearInSongs({ daysLeft: 1, validUntil: "December 7, 2026", year: { songs: [], favorites: 1 } });
+  assert.match(favOnly.subject, /^Keep your favorite: your access ends tomorrow/);
+  assert.match(favOnly.text, /saved 1 favorite\./);
 });

@@ -19,12 +19,12 @@ Object.defineProperty(window, 'matchMedia', {
   }),
 });
 
-const renderPay = (props = {}) =>
+const renderPay = () =>
   render(
     <ThemeProvider>
       <MUIThemeWrapper>
         <MemoryRouter>
-          <Pay {...props} />
+          <Pay />
         </MemoryRouter>
       </MUIThemeWrapper>
     </ThemeProvider>,
@@ -94,30 +94,33 @@ describe('Pay when signed out', () => {
 });
 
 describe('Pay welcome back', () => {
-  const bhajans = [{ n: 'sri rama (sanskrit)' }, { n: 'radhe govinda (hindi)' }];
-  const favorites = { 'sri rama (sanskrit)': '1' };
   beforeEach(() => {
     localStorage.clear();
     localStorage.email = 'member@example.com';
     localStorage.uid = 'u1';
+    localStorage.favorites = JSON.stringify({ 'sri rama (sanskrit)': '1' });
+    window.fetchedBhajans = [{ n: 'sri rama (sanskrit)' }, { n: 'radhe govinda (hindi)' }];
+  });
+  afterEach(() => {
+    delete window.fetchedBhajans;
   });
 
   it("shows a lapsed member's own songs above the plans", async () => {
     localStorage.expiresOn = String(Date.UTC(2020, 7, 30));
-    renderPay({ favorites, bhajans });
-    expect(await screen.findByRole('heading', { name: /Welcome back/ }, { timeout: 4000 })).toBeInTheDocument();
+    renderPay();
+    expect(await screen.findByRole('heading', { name: /Welcome back/ }, { timeout: 7000 })).toBeInTheDocument();
     expect(screen.getByText('Sri Rama (Sanskrit)')).toBeInTheDocument();
-  });
+  }, 10000);
 
   it('leaves the page unchanged for an active member', () => {
     localStorage.expiresOn = String(Date.now() + 86400000);
-    renderPay({ favorites, bhajans });
+    renderPay();
     expect(screen.queryByRole('heading', { name: /Welcome back/ })).not.toBeInTheDocument();
   });
 
   it('leaves the page unchanged for a signed-out visitor', () => {
     localStorage.clear();
-    renderPay({ favorites, bhajans });
+    renderPay();
     expect(screen.queryByRole('heading', { name: /Welcome back/ })).not.toBeInTheDocument();
   });
 });

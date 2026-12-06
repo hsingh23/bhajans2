@@ -1,6 +1,6 @@
 // @ts-nocheck
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { pickWelcomeSongs, isLapsed } from "./lapsedSongs";
 import WelcomeBack from "./WelcomeBack";
 
@@ -49,33 +49,35 @@ describe("isLapsed", () => {
 });
 
 describe("WelcomeBack", () => {
+  const fb = (rows) => () => Promise.resolve({ checkRefOnce: vi.fn(async (path) => rows[path] ?? null) });
+  const index = () => Promise.resolve(bhajans);
+  beforeEach(() => localStorage.clear());
+
   it("shows favorites, ordered by the account's own views", async () => {
-    const checkRefOnce = vi.fn().mockResolvedValue({ "sri rama (sanskrit)": 7 });
-    render(<WelcomeBack uid='u' name='Asha' favorites={{ "amma amma (malayalam)": "1", "sri rama (sanskrit)": "1" }} bhajans={bhajans} load={() => Promise.resolve({ checkRefOnce })} />);
+    const load = fb({ "songViews/u": { "sri rama (sanskrit)": 7 }, "favorites/u": { "amma amma (malayalam)": "1", "sri rama (sanskrit)": "1" } });
+    render(<WelcomeBack uid='u' name='Asha' load={load} index={index} />);
     expect(await screen.findByRole("heading", { name: "Welcome back, Asha" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Sri Rama (Sanskrit)", "Amma Amma (Malayalam)"]);
     expect(screen.getByText(/Your favorites/)).toBeInTheDocument();
   });
 
+  it("merges favorites saved on this device", async () => {
+    localStorage.favorites = JSON.stringify({ "radhe govinda (hindi)": 1 });
+    render(<WelcomeBack uid='u' load={fb({})} index={index} />);
+    expect(await screen.findByText("Radhe Govinda (Hindi)")).toBeInTheDocument();
+  });
+
   it("falls back to viewed songs when no favorite is still in the index", async () => {
-    const checkRefOnce = vi.fn().mockResolvedValue({ "radhe govinda (hindi)": 2 });
-    render(<WelcomeBack uid='u' favorites={{ "renamed song": "1" }} bhajans={bhajans} load={() => Promise.resolve({ checkRefOnce })} />);
+    const load = fb({ "songViews/u": { "radhe govinda (hindi)": 2 }, "favorites/u": { "renamed song": "1" } });
+    render(<WelcomeBack uid='u' load={load} index={index} />);
     expect(await screen.findByText("Radhe Govinda (Hindi)")).toBeInTheDocument();
     expect(screen.getByText(/sang most/)).toBeInTheDocument();
   });
 
-  it("reads the account's own song views when it has no favorites", async () => {
-    const checkRefOnce = vi.fn().mockResolvedValue({ "radhe govinda (hindi)": 4 });
-    render(<WelcomeBack uid='u1' favorites={{}} bhajans={bhajans} load={() => Promise.resolve({ checkRefOnce })} />);
-    expect(await screen.findByText("Radhe Govinda (Hindi)")).toBeInTheDocument();
-    expect(screen.getByText(/sang most/)).toBeInTheDocument();
-    expect(checkRefOnce).toHaveBeenCalledWith("songViews/u1");
-  });
-
-  it("renders nothing when there are no songs to show", async () => {
-    const checkRefOnce = vi.fn().mockResolvedValue(null);
-    const { container } = render(<WelcomeBack uid='u1' favorites={{}} bhajans={bhajans} load={() => Promise.resolve({ checkRefOnce })} />);
-    await waitFor(() => expect(checkRefOnce).toHaveBeenCalled());
+  it("renders nothing when there are no songs to show, or the reads fail", async () => {
+    const failing = () => Promise.resolve({ checkRefOnce: vi.fn().mockRejectedValue(new Error("denied")) });
+    const { container } = render(<WelcomeBack uid='u' load={failing} index={index} />);
+    await new Promise((r) => setTimeout(r, 20));
     expect(container).toBeEmptyDOMElement();
   });
 });

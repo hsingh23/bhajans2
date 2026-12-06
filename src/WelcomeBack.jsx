@@ -1,35 +1,60 @@
 // @ts-nocheck
 import React, { useEffect, useState } from "react";
 import { loadFirebase } from "./loadFirebase";
+import { getJson } from "./util";
 import { pickWelcomeSongs } from "./lapsedSongs";
+
+// /pay is a top-level route (index.jsx), outside App, so it loads the index
+// itself; the service worker and HTTP cache usually have it already.
+const loadIndex = () =>
+  window.fetchedBhajans?.length
+    ? Promise.resolve(window.fetchedBhajans)
+    : fetch("/bhajan-index2.json").then((response) => response.json());
+
+const localFavorites = () => {
+  try {
+    return getJson("favorites") || {};
+  } catch {
+    return {};
+  }
+};
 
 /**
  * "Welcome back" with the 3 songs a lapsed member sang, shown on /pay above the
  * plans. Titles only: an expired account can't open lyrics, so links would
- * bounce straight back here.
+ * bounce straight back here. Reads only this account's own favorites and
+ * songViews rows.
  */
-const WelcomeBack = ({ uid, name, favorites, bhajans, load = loadFirebase }) => {
-  const [views, setViews] = useState(null);
+const WelcomeBack = ({ uid, name, load = loadFirebase, index = loadIndex }) => {
+  const [data, setData] = useState(null);
 
-  // Always read the account's own view counts: they order the favorites, and
-  // stand in when none of the favorites is still in the index.
   useEffect(() => {
     if (!uid) return undefined;
     let cancelled = false;
-    load()
-      .then(({ checkRefOnce }) => checkRefOnce(`songViews/${uid}`))
-      .then((value) => !cancelled && setViews(value || {}))
-      .catch((error) => {
-        console.warn("Could not load song views", error);
-        if (!cancelled) setViews({});
-      });
+    const own = (path) =>
+      load()
+        .then(({ checkRefOnce }) => checkRefOnce(path))
+        .catch((error) => {
+          console.warn(`Could not load ${path.split("/")[0]}`, error);
+          return null;
+        });
+    // One read at a time: checkRefOnce takes the database offline when each
+    // read finishes, which would cut off a second read still in flight.
+    (async () => {
+      const bhajans = index().catch(() => []);
+      const views = await own(`songViews/${uid}`);
+      const remoteFavorites = await own(`favorites/${uid}`);
+      const list = await bhajans;
+      if (cancelled) return;
+      setData({ views: views || {}, favorites: { ...localFavorites(), ...(remoteFavorites || {}) }, bhajans: list || [] });
+    })();
     return () => {
       cancelled = true;
     };
-  }, [uid, load]);
+  }, [uid, load, index]);
 
-  if (views === null) return null;
-  const { source, songs } = pickWelcomeSongs({ favorites, views, bhajans });
+  if (!data) return null;
+  const { source, songs } = pickWelcomeSongs(data);
   if (!songs.length) return null;
 
   return (
