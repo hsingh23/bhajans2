@@ -13,6 +13,10 @@ through the present.
 
 ## 2026-12-06
 
+- **fix: renewal reminders and win-back safety, from a Codex review**
+  - Renewal reminder job: after one personal-song lookup fails or times out, the rest of that run sends the plain copy without waiting; the job's timeout is now 300 s (was 60 s), so a slow run can't leave a claimed reminder unsent.
+  - `send-campaign.cjs winback` refuses an `--id` that doesn't start with `winback-`, since the no-second-win-back check only sees those ids.
+
 - **feat: year-in-songs renewal reminder is on**
   - Renewal reminders (7 days and 1 day before access ends) now lead with the member's most-sung songs and favorites; 10% stay on the plain copy as a holdout. The copy sent is recorded per reminder under `variant`.
 

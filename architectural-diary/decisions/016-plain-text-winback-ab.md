@@ -17,6 +17,9 @@ against it before the first real send.
   reason they earned it: songs opened, else favorites saved, else being a past
   member. The unsubscribe link, List-Unsubscribe headers and postal address
   are kept, as in `renderNews`.
+- **Win-back ids start with `winback-`.** The script refuses any other id
+  for the winback campaign, because the no-second-win-back check scans only
+  those ids (Codex review, 2026-12-06).
 - **`send-campaign.cjs winback --ab=plain --id=<id>`** splits recipients by
   `sha256("winback-ab:" + uid)` into `<id>-designed` and `<id>-plain`. Each
   arm is its own campaign id, so the admin analytics campaign card compares
