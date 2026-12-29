@@ -321,6 +321,35 @@ describe('password sign-in', () => {
     fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
   };
 
+  it.each([
+    ['could not be read', undefined, '/my-favorites'],
+    ['does not exist', null, '/pay'],
+  ])('when the subscription %s, goes to the right page', async (_case, expiresOn, path) => {
+    window.history.pushState({}, '', '/login?next=%2Fmy-favorites');
+    signInWithEmailAndPassword.mockResolvedValueOnce({ user: PAID });
+    syncUserData.mockResolvedValueOnce({ expiresOn });
+    renderLogin();
+    await usePassword();
+
+    submitPassword(PAID.email);
+
+    await waitFor(() => expect(window.location.pathname).toBe(path));
+  });
+
+  it("does not keep the previous account's details when another one signs in", async () => {
+    localStorage.uid = 'someone-else';
+    localStorage.email = 'someone-else@example.com';
+    localStorage.expiresOn = String(Date.now() + 86400000);
+    signInWithEmailAndPassword.mockResolvedValueOnce({ user: PAID });
+    renderLogin();
+    await usePassword();
+
+    submitPassword(PAID.email);
+
+    await signedInAs(PAID.uid);
+    expect(localStorage.email).toBe(PAID.email);
+  });
+
   it('explains a rejected password without a raw error code', async () => {
     renderLogin();
     await usePassword();

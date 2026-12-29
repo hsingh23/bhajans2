@@ -81,11 +81,11 @@ const Login = () => {
     const storedNext = localStorage.getItem('loginRedirect');
     const target = (next && next !== "/") ? next : safeNext(storedNext || "/");
     
-    // Optimistic navigation: if we already have a valid unexpired session in localStorage,
+    // Optimistic navigation: if this account already has a valid unexpired session in localStorage,
     // we can skip the blocking fetch and let RenderPage handle final validation.
     const now = Date.now();
     const cachedExpiresOn = Number(localStorage.expiresOn);
-    if (cachedExpiresOn && cachedExpiresOn > now) {
+    if (localStorage.uid === user.uid && cachedExpiresOn && cachedExpiresOn > now) {
       localStorage.removeItem('loginRedirect');
       navigate(target, { replace: true });
       // Still sync in background
@@ -114,7 +114,8 @@ const Login = () => {
 
       localStorage.removeItem('loginRedirect');
 
-      if (expiresOn) {
+      // undefined means it could not be read, which is not the same as "never paid".
+      if (expiresOn || expiresOn === undefined) {
         if (cameFromMagicLink) {
           window.location.replace(target);
         } else {
@@ -264,9 +265,6 @@ const Login = () => {
     // Persist next param to localStorage for restoration after email click
     if (next && next !== '/') {
       window.localStorage.setItem('loginRedirect', next);
-    } else if (search.includes('next=')) {
-      // Fallback: capture next from current search if getNext missed it
-      window.localStorage.setItem('loginRedirect', search.replace('?next=', '').split('&')[0]);
     }
 
     // Preserve any pending next parameter so the magic link returns users to their original destination
