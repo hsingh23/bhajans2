@@ -10,7 +10,7 @@ import {
   sendPasswordResetEmail
 } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
-import { getNext } from "./util";
+import { getNext, safeNext } from "./util";
 import { 
   Paper, 
   TextField, 
@@ -79,7 +79,7 @@ const Login = () => {
 
     const next = getNext();
     const storedNext = localStorage.getItem('loginRedirect');
-    const target = (next && next !== "/") ? next : (storedNext || "/");
+    const target = (next && next !== "/") ? next : safeNext(storedNext || "/");
     
     // Optimistic navigation: if we already have a valid unexpired session in localStorage,
     // we can skip the blocking fetch and let RenderPage handle final validation.
