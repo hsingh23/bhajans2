@@ -22,7 +22,7 @@ export const safeNext = (value) => {
 export const getNext = () => {
   const params = new URLSearchParams(window.location.search);
   const next = params.get('next');
-  if (next) return safeNext(decodeURIComponent(next));
+  if (next) return safeNext(next);
   
   // Fallback for hash-based next param if still used being set manually
   const hashMatch = window.location.hash.match(/next=(.*?)(&|$)/);

@@ -213,6 +213,21 @@ describe('RenderPage Component', () => {
   });
 });
 
+describe('RenderPage for a presenter', () => {
+  const { innerWidth } = window;
+  afterEach(() => {
+    localStorage.clear();
+    window.innerWidth = innerWidth;
+  });
+
+  it('embeds sheet music in a sharp key from the stored file name', () => {
+    localStorage.presenter = 'true';
+    window.innerWidth = 1400;
+    renderRenderPage({}, '/pdf/GopiyargalFsharpm.pdf/0/Test%20Bhajan');
+    expect(screen.getByTestId('pdf-embed')).toHaveTextContent(/\/sheetmusic\/GopiyargalF%23m\.pdf#page=1$/);
+  });
+});
+
 describe('RenderPage Audio Controls', () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -267,7 +267,8 @@ const RenderPage = ({ bhajans = {}, renderFavorite }) => {
     [book] = locationParam.split("-");
     url = `/pdfs/${book}.pdf`;
   } else {
-    url = `https://singwithamma.s3.amazonaws.com/sheetmusic/${locationParam}`;
+    // "sharp" in the index is "#" in the stored file name.
+    url = `https://singwithamma.s3.amazonaws.com/sheetmusic/${locationParam.replace(/sharp/i, "%23")}`;
     scale = 2;
   }
 
@@ -565,7 +566,7 @@ const RenderPage = ({ bhajans = {}, renderFavorite }) => {
             <div className='pdf-center-wrapper' ref={wrapperRef}>
               {(pages === 0 || verifyingSession) && <Loader />}
               <InvertiblePdfComponent
-                file={url.replace(/sharp/i, "%23")}
+                file={url}
                 onDocumentComplete={onDocumentComplete}
                 page={page}
                 scale={scale}

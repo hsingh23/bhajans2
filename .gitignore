@@ -35,6 +35,8 @@ create-index/ppts/output
 lint_results*.txt
 validate_log*.txt
 .eslintcache
+.tsbuildinfo
+.firebase/
 
 
 # python

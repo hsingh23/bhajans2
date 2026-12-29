@@ -23,6 +23,15 @@ describe("pickWelcomeSongs", () => {
     expect(result.songs.map((s) => s.title)).toEqual(["Radhe Govinda (Hindi)", "Manamohana Krsna (Hindi)", "Amma Amma (Malayalam)"]);
   });
 
+  it("lists a favorite once when the account stores its name encoded", () => {
+    const result = pickWelcomeSongs({
+      favorites: { "kanna... un ninaivil (tamil)": 1, "kanna%2E%2E%2E un ninaivil (tamil)": "1" },
+      views: null,
+      bhajans,
+    });
+    expect(result.songs.map((s) => s.name)).toEqual(["kanna... un ninaivil (tamil)"]);
+  });
+
   it("falls back to the 3 most-viewed songs, decoding song keys", () => {
     const result = pickWelcomeSongs({
       favorites: {},

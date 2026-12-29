@@ -21,7 +21,8 @@ cloud can disagree.
 
 ## Consequences
 
-- Taps never wait on the network; offline favorites sync at next login.
+- Taps never wait on the network. A favorite added signed out or offline is listed in
+  `localStorage["unsavedFavorites"]` until the account has it, and is sent at the next sign-in.
 - Deletions do not propagate correctly: without tombstones, a remote `true`
   can resurrect a locally-unfavorited song. The code itself documents this
   ("This simple merge doesn't fully solve distributed deletions") — accepted

@@ -197,6 +197,16 @@ for (const [variant, years] of [
     assert.equal(ctx.sent()[0].type, "activated");
   });
 }
+test("renewing early adds to the days already paid for, whichever plan is bought", async () => {
+  const YEAR = 31536000000;
+  const ctx = load();
+  await ctx.handler(req({ line_items: [{ variant_id: 37277000827044 }] }), res());
+  await ctx.handler(req({ id: 124, line_items: [{ variant_id: 37277000728740 }] }), res());
+  assert.equal(ctx.paid().expiresOn, NOW + 11 * YEAR);
+  // A redelivered webhook must not add the year again.
+  await ctx.handler(req({ id: 124, line_items: [{ variant_id: 37277000728740 }] }), res());
+  assert.equal(ctx.paid().expiresOn, NOW + 11 * YEAR);
+});
 test("Shopify falls back to email and creates missing accounts with welcome instructions", async () => {
   const ctx = load({ newUser: true });
   await ctx.handler(req({ contact_email: null }), res());

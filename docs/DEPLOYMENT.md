@@ -27,7 +27,7 @@ Maintained endpoints:
 - `getUserByEmail`: admin-only callable, accepts email or UID, reports real not-found/auth/permission failures.
 - `updateUserAccess`: admin-only callable, atomically extends from the later of now and existing expiration, or sets an explicit end-of-day UTC date. Existing payment metadata is preserved. Manual access changes do not fabricate payment amounts.
 - `manuallyAddUser`: compatibility HTTP endpoint, now requires a verified Firebase bearer token and admin role.
-- `shopifyWebhook`: signed Shopify order processing. Original variants: `37277000728740` = 1 year; `37277000794276` = 5 years; `37277000827044` = 10 years. Existing behavior chooses the last matching variant and grants its duration from processing time. The email prefers contact_email, then email; missing accounts get setup mail, existing accounts get activation mail.
+- `shopifyWebhook`: signed Shopify order processing. Original variants: `37277000728740` = 1 year; `37277000794276` = 5 years; `37277000827044` = 10 years. The last matching variant sets the duration, which is added to the later of now and the existing expiration, so renewing early keeps the days already paid for. The email prefers contact_email, then email; missing accounts get setup mail, existing accounts get activation mail.
 - `amritabooks`: signed WooCommerce order processing; one-year SKU, duplicate-order protection, persisted pending welcome email for retries.
 - `paidNotification`: RTDB trigger replacing the old `paid` function. Handles deletion/manual grants safely and uses current FCM multicast APIs.
 

@@ -83,15 +83,25 @@ const nameIndex = (bhajans) => {
   return byName;
 };
 
+// Favorites and songViews keys are song names with . # $ [ ] / % percent-encoded
+// (src/songViews.js).
+const songName = (key) => {
+  try {
+    return decodeURIComponent(key);
+  } catch {
+    return key;
+  }
+};
+
 /**
- * Resolves a favorites record ({ "song name": "1" }) against the current index.
+ * Resolves a favorites record ({ "<song key>": "1" }) against the current index.
  * Returns up to `limit` songs with a viewer link, richest first, plus the total
  * that still exist (renamed or removed songs drop out).
  */
 function resolveFavorites(favorites, bhajans, music = {}, { campaign, limit = 5 } = {}) {
   const byName = nameIndex(bhajans);
   const found = Object.keys(favorites || {})
-    .map((name) => songLink(name, byName, bhajans, music, campaign, "favorite"))
+    .map((key) => songLink(songName(key), byName, bhajans, music, campaign, "favorite"))
     .filter(Boolean);
   found.sort((a, b) => b.highlights.length - a.highlights.length || a.title.localeCompare(b.title));
   return { songs: found.slice(0, limit), total: found.length, source: "favorites" };
@@ -99,20 +109,12 @@ function resolveFavorites(favorites, bhajans, music = {}, { campaign, limit = 5 
 
 /**
  * The songs someone opened most (songViews/<uid>: { "<song key>": count }, a
- * view being 30 s with the song open), most viewed first. Keys are song names
- * with . # $ [ ] / % percent-encoded (src/songViews.js).
+ * view being 30 s with the song open), most viewed first.
  */
 function resolveViewed(views, bhajans, music = {}, { campaign, limit = 3 } = {}) {
   const byName = nameIndex(bhajans);
-  const decode = (key) => {
-    try {
-      return decodeURIComponent(key);
-    } catch {
-      return key;
-    }
-  };
   const found = Object.entries(views || {})
-    .map(([key, count]) => [decode(key), Number(count)])
+    .map(([key, count]) => [songName(key), Number(count)])
     .filter(([, count]) => Number.isFinite(count) && count > 0)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([name]) => songLink(name, byName, bhajans, music, campaign, "viewed"))

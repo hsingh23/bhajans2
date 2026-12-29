@@ -155,18 +155,27 @@ const {
 
   // Three months in milliseconds for offline grace period
   const THREE_MONTHS_MS = 90 * 24 * 60 * 60 * 1000;
+  const TIMED_OUT = Symbol("timed out");
 
+  // A timed-out read says nothing about the account, so it must not look like "no record".
+  const readOrThrow = (refPath) =>
+    checkRefOnce(refPath, { fallback: TIMED_OUT }).then((val) => {
+      if (val === TIMED_OUT) throw new Error(`Timed out reading ${refPath}`);
+      return val;
+    });
+
+  /** `expiresOn` is null when the account has no subscription, undefined when it could not be read. */
   const syncUserData = (forceUser) => {
     const userToSync = forceUser || auth.currentUser;
     if (!userToSync) return Promise.resolve(null);
 
-    const presenterPromise = checkRefOnce(`satsang/${userToSync.uid}`).then((val) => {
+    const presenterPromise = readOrThrow(`satsang/${userToSync.uid}`).then((val) => {
       if (val) localStorage.presenter = true;
       else delete localStorage.presenter;
       return val;
     }).catch(console.error);
 
-    const paidPromise = checkRefOnce(`paid/${userToSync.uid}/expiresOn`).then((val) => {
+    const paidPromise = readOrThrow(`paid/${userToSync.uid}/expiresOn`).then((val) => {
       const now = Date.now();
       if (val) {
         localStorage.expiresOn = val;
@@ -195,7 +204,7 @@ const {
 
   whenUser().then(() => {
     syncUserData();
-    window.addEventListener('online', syncUserData);
+    window.addEventListener('online', () => syncUserData());
   }, doNothing);
 
 

@@ -68,6 +68,19 @@ describe('Pay membership message', () => {
   });
 });
 
+describe('Pay checkout links', () => {
+  afterEach(() => localStorage.clear());
+
+  it('pre-fills the exact account email, plus sign included', () => {
+    localStorage.clear();
+    localStorage.email = 'member+bhajans@example.com';
+    renderPay();
+
+    const checkout = new URL(screen.getByRole('link', { name: /5 Years/ }).href);
+    expect(checkout.searchParams.get('email')).toBe('member+bhajans@example.com');
+  });
+});
+
 describe('Pay walkthrough video', () => {
   beforeEach(() => localStorage.clear());
 
