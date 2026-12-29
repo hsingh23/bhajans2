@@ -3,26 +3,18 @@
 // Same choice as the win-back email (functions/src/campaigns.js resolveSongs):
 // favorites first; with none, the most-viewed songs from songViews/<uid>.
 // Ported rather than imported, so the client bundle doesn't pull in the email code.
+import { songNameFromKey } from "./songViews";
 
 // "manamohana krsna (hindi)" -> "Manamohana Krsna (Hindi)"
 export const titleCase = (name) =>
   String(name || "").replace(/(^|[\s(-])([a-z])/g, (_, lead, ch) => lead + ch.toUpperCase());
-
-// songViews keys are names with . # $ [ ] / % percent-encoded (songViews.js).
-const decodeKey = (key) => {
-  try {
-    return decodeURIComponent(key);
-  } catch {
-    return key;
-  }
-};
 
 /** { "song name": count } from songViews/<uid>, decoded, positive counts only. */
 const viewCounts = (views) => {
   const counts = new Map();
   for (const [key, count] of Object.entries(views || {})) {
     const n = Number(count);
-    if (Number.isFinite(n) && n > 0) counts.set(decodeKey(key), n);
+    if (Number.isFinite(n) && n > 0) counts.set(songNameFromKey(key), n);
   }
   return counts;
 };
@@ -37,9 +29,8 @@ export function pickWelcomeSongs({ favorites, views, bhajans = [], limit = 3 }) 
   const byViews = (a, b) => (counts.get(b) || 0) - (counts.get(a) || 0) || a.localeCompare(b);
   const toSong = (name) => ({ name, title: titleCase(name) });
 
-  const favs = Object.keys(favorites || {})
-    .filter((name) => favorites[name] && inIndex.has(name))
-    .sort(byViews);
+  const saved = Object.keys(favorites || {}).filter((key) => favorites[key]);
+  const favs = [...new Set(saved.map(songNameFromKey))].filter((name) => inIndex.has(name)).sort(byViews);
   if (favs.length) return { source: "favorites", songs: favs.slice(0, limit).map(toSong) };
 
   const viewed = [...counts.keys()].filter((name) => inIndex.has(name)).sort(byViews);

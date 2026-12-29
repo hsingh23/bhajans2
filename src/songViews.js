@@ -11,11 +11,19 @@ export const VIEW_AFTER_MS = 30 * 1000;
 
 // Songs are keyed by name, like favorites: the numeric id in viewer URLs is a
 // position in the sorted index and shifts when songs are added. Firebase keys
-// can't hold . # $ [ ] /, so those (and %) are percent-encoded; decodeURIComponent
-// turns a key back into the name.
+// can't hold . # $ [ ] /, so those (and %) are percent-encoded. Favorites use the same keys.
 const UNSAFE_KEY_CHARS = /[.#$[\]/%]/g;
 export const songViewKey = (name) =>
   String(name).replace(UNSAFE_KEY_CHARS, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
+
+/** The song name a key from songViewKey stands for. */
+export const songNameFromKey = (key) => {
+  try {
+    return decodeURIComponent(key);
+  } catch {
+    return key;
+  }
+};
 
 /**
  * Calls `callback` once the page has been visible for `ms` in total. Time with

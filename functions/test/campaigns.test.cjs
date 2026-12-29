@@ -34,6 +34,16 @@ test("favorites resolve by name to tracked viewer links and drop missing or lyri
   ]);
 });
 
+test("a favorite whose name needed an encoded key still resolves", () => {
+  const { songs } = c.resolveFavorites(
+    { "kanna%2E%2E%2E un ninaivil (tamil)": "1" },
+    [{ n: "kanna... un ninaivil (tamil)", l: ["vol2-4"] }],
+    {},
+    { campaign: "winback-test" },
+  );
+  assert.deepEqual(songs.map((s) => s.name), ["kanna... un ninaivil (tamil)"]);
+});
+
 test("win-back email names the favorites, escapes input and links to renewal", () => {
   const favorites = c.resolveFavorites({ "manamohana krsna": "1" }, bhajans, music, { campaign: "wb" });
   const now = Date.UTC(2026, 10, 8);

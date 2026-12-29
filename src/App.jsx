@@ -10,6 +10,7 @@ import Icon from "./Icon";
 import { setUserState, track } from "./analytics";
 import Footer from "./Footer";
 import { applyRemotePrefs } from "./prefs";
+import { songNameFromKey, songViewKey } from "./songViews";
 
 const Profile = lazyPage(() => import("./Profile"));
 const RenderPage = lazyPage(() => import("./RenderPage"), { mui: true });
@@ -23,6 +24,23 @@ const getShow2025Param = (search) => {
 };
 
 const shouldShow2025 = () => true;
+
+// Favorites that never reached the account (added signed out or offline); sent at the next sign-in.
+const UNSAVED_KEY = "unsavedFavorites";
+const markUnsaved = (name, unsaved) => {
+  const others = (getJson(UNSAVED_KEY) || []).filter((other) => other !== name);
+  setJson(UNSAVED_KEY, unsaved ? [...others, name] : others);
+};
+
+const saveFavorite = (name) =>
+  loadFirebase()
+    .then(async ({ auth, setRefOnce }) => {
+      const uid = auth?.currentUser?.uid;
+      if (!uid) return;
+      await setRefOnce(`favorites/${uid}/${songViewKey(name)}`, "1");
+      markUnsaved(name, false);
+    })
+    .catch((error) => console.warn("Could not save favorite:", error));
 
 const App = () => {
   const [favorites, setFavorites] = useState(() => getJson("favorites") || {});
@@ -39,12 +57,15 @@ const App = () => {
       if (!user) return;
       // Musician mode and song-page settings follow the reader across devices.
       checkRefOnce(`prefs/${user.uid}`).then(applyRemotePrefs).catch(console.error);
-      const remoteFavorites = await checkRefOnce(`favorites/${user.uid}`);
+      (getJson(UNSAVED_KEY) || []).forEach(saveFavorite);
+      const saved = await checkRefOnce(`favorites/${user.uid}`);
+      const remoteFavorites = Object.fromEntries(
+        Object.entries(saved || {}).map(([key, value]) => [songNameFromKey(key), value]),
+      );
       setFavorites((prev) => {
-        // Treat null remote favorites as empty object to prevent downstream errors
         // Note: This simple merge doesn't fully solve distributed deletions (requires tombstones),
-        // but it ensures we have a valid object and picks up remote additions/updates.
-        const merged = Object.assign({}, prev, remoteFavorites || {});
+        // but it picks up remote additions/updates.
+        const merged = Object.assign({}, prev, remoteFavorites);
         setJson("favorites", merged);
         return merged;
       });
@@ -114,24 +135,20 @@ const App = () => {
 
   const addFavorite = useCallback((name) => {
     track("add_to_favorites", { bhajan_name: name });
-    setFavorites((prev) => {
-      const updated = Object.assign({ [name]: 1 }, prev);
-      loadFirebase().then(({ auth, setRefOnce }) => {
-        const uid = auth?.currentUser?.uid;
-        if (uid) setRefOnce(`favorites/${uid}/${name}`, "1");
-      });
-      return updated;
-    });
+    setFavorites((prev) => Object.assign({ [name]: 1 }, prev));
+    markUnsaved(name, true);
+    saveFavorite(name);
   }, []);
 
   const removeFavorite = useCallback((name) => {
     track("remove_from_favorites", { bhajan_name: name });
+    markUnsaved(name, false);
     setFavorites((prev) => {
       const updated = { ...prev };
       delete updated[name];
       loadFirebase().then(({ auth, removeRefOnce }) => {
         const uid = auth?.currentUser?.uid;
-        if (uid) removeRefOnce(`favorites/${uid}/${name}`);
+        if (uid) removeRefOnce(`favorites/${uid}/${songViewKey(name)}`);
       });
       return updated;
     });
