@@ -77,8 +77,9 @@ export default defineConfig({
         globPatterns: [
           "**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,gif,json,woff,woff2,ttf,wasm,lottie}",
         ],
-        // Musician-mode data downloads only for readers who turn the mode on.
-        globIgnores: ["**/bhajan-music.json", "**/music-reference.json"],
+        // Musician-mode data downloads only for readers who turn the mode on; the app
+        // never requests the old index or, in production, the mock API worker.
+        globIgnores: ["**/bhajan-music.json", "**/music-reference.json", "**/bhajan-index.json", "**/mockServiceWorker.js"],
         runtimeCaching: [
           {
             urlPattern: /\/(bhajan-music|music-reference)\.json$/,

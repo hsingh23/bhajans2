@@ -99,7 +99,7 @@ admin-functions/     protected lookup and membership-access callable functions
 public/              static assets, PDFs (public/pdfs), manifests, reset.html
 create-index/        index-generation pipeline (text -> bhajan-index2.json)
   ppts/              Python PPTX -> PDF songbook generator
-scripts/             bump-version.cjs (post-commit version automation), generate-sw.js
+scripts/             bump-version.cjs (post-commit version automation)
 e2e/                 Playwright specs
 docs/plans/          implementation plan documents
 ```
