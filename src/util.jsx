@@ -9,14 +9,24 @@ import Loader from './Loader';
 //   </Box>
 // );
 
+// Return targets come from the address bar, so only pages of this site are allowed:
+// `javascript:` would run in the app, and other sites could pose as it after sign-in.
+export const safeNext = (value) => {
+  try {
+    return new URL(value, window.location.origin).origin === window.location.origin ? value : '/';
+  } catch {
+    return '/';
+  }
+};
+
 export const getNext = () => {
   const params = new URLSearchParams(window.location.search);
   const next = params.get('next');
-  if (next) return decodeURIComponent(next);
+  if (next) return safeNext(decodeURIComponent(next));
   
   // Fallback for hash-based next param if still used being set manually
   const hashMatch = window.location.hash.match(/next=(.*?)(&|$)/);
-  return hashMatch ? decodeURIComponent(hashMatch[1]) : '/';
+  return hashMatch ? safeNext(decodeURIComponent(hashMatch[1])) : '/';
 };
 export const getJson = key => (localStorage[key] ? JSON.parse(localStorage[key]) : null);
 export const setJson = (key, value) => (localStorage[key] = JSON.stringify(value));
