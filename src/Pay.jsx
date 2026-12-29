@@ -125,7 +125,7 @@ expiresOn: ${expiresOn}`);
                 variant='contained'
                 color='primary'
                 onClick={() => startCheckout(option, uid)}
-                href={`http://theammashop.com/cart/${option.variant}:1?email=${email}`}>
+                href={`http://theammashop.com/cart/${option.variant}:1?email=${encodeURIComponent(email)}`}>
                 {option.label} - ${option.value}
               </Button>
             ))}

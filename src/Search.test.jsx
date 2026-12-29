@@ -58,6 +58,42 @@ const renderSearch = (favorites = {}, path = '/') => {
   );
 };
 
+describe('Song links', () => {
+  const sizes = {};
+  beforeEach(() => {
+    window.searchFilter = '';
+    for (const prop of ['offsetWidth', 'offsetHeight']) {
+      sizes[prop] = Object.getOwnPropertyDescriptor(HTMLElement.prototype, prop);
+      Object.defineProperty(HTMLElement.prototype, prop, { configurable: true, get: () => 1000 });
+    }
+  });
+  afterEach(() => {
+    for (const prop of ['offsetWidth', 'offsetHeight']) {
+      Object.defineProperty(HTMLElement.prototype, prop, sizes[prop]);
+    }
+  });
+
+  it('keep the whole name of a song with a question mark in it', () => {
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <Search
+            path='/'
+            favorites={{}}
+            renderFavorite={() => null}
+            bhajans={[{ n: 'where can i go? (english)', l: ['vol1-10'], sm: ['WhereCanIGoG.pdf'] }]}
+          />
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+    for (const link of [screen.getByRole('link', { name: 'open sheet music' }), document.querySelector('a.lyrics')]) {
+      const { pathname, search } = new URL(link.href);
+      expect(decodeURIComponent(pathname)).toMatch(/\/0\/where can i go\? \(english\)$/);
+      expect(search).toBe('');
+    }
+  });
+});
+
 describe('Search Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -282,7 +282,7 @@ const Search = ({ path, favorites, renderFavorite, bhajans = [] }) => {
             {wrappedName(
               locationArr.find(isLyricsLocation) ||
                 locationArr[0],
-              `${filteredBhajans[index]}/${name}`,
+              `${filteredBhajans[index]}/${encodeURIComponent(name)}`,
               <Highlight className='spaced' words={filter.split(' ')} text={`${name}${tagContent || ''}`} />
             )}
             {(bhajanLanguage || bhajanDeity || songYear) && (
@@ -335,7 +335,7 @@ const Search = ({ path, favorites, renderFavorite, bhajans = [] }) => {
               <Link
                 className='button button-3d button-circle button-jumbo spaced'
                 aria-label='open sheet music'
-                to={`/pdf/${sheetFile}/${filteredBhajans[index]}/${name}`}>
+                to={`/pdf/${sheetFile}/${filteredBhajans[index]}/${encodeURIComponent(name)}`}>
                 <Icon name='music' />
               </Link>
             )}
@@ -440,7 +440,7 @@ const Search = ({ path, favorites, renderFavorite, bhajans = [] }) => {
                   <span key={pdf} className='block'>
                     {wrappedName(
                       pdf,
-                      `${infoFilteredIndex}/${infoName}`,
+                      `${infoFilteredIndex}/${encodeURIComponent(infoName)}`,
                       locationLabel(pdf)
                     )}
                   </span>
@@ -458,7 +458,7 @@ const Search = ({ path, favorites, renderFavorite, bhajans = [] }) => {
                       {keys.map(({ file, key }) => (
                         <Link
                           key={file}
-                          to={`/pdf/${file}/${infoFilteredIndex}/${infoName}`}
+                          to={`/pdf/${file}/${infoFilteredIndex}/${encodeURIComponent(infoName)}`}
                           className='sheet-music-key'
                           title={file}
                           aria-label={`${label} in ${key}`}>
@@ -469,7 +469,7 @@ const Search = ({ path, favorites, renderFavorite, bhajans = [] }) => {
                   </div>
                 ))}
                 {sheetMusicGroups.other.map((pdf) => (
-                  <Link key={pdf} to={`/pdf/${pdf}/${infoFilteredIndex}/${infoName}`} className='block'>
+                  <Link key={pdf} to={`/pdf/${pdf}/${infoFilteredIndex}/${encodeURIComponent(infoName)}`} className='block'>
                     {pdf}
                   </Link>
                 ))}
