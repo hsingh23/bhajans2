@@ -9,6 +9,7 @@ function load({
   role = "1",
   newUser = false,
   failFirstEmail = false,
+  failFirstSave = false,
 } = {}) {
   let payment = null;
   let creates = 0;
@@ -18,6 +19,10 @@ function load({
       get: async () => ({ val: () => role }),
       transaction: async (fn) => {
         if (saveError) throw new Error("offline");
+        if (failFirstSave) {
+          failFirstSave = false;
+          throw new Error("offline");
+        }
         const next = fn(payment);
         if (next === undefined) return { committed: false };
         payment = next;
@@ -228,6 +233,19 @@ test("Amritabooks retries a failed welcome email without granting another year",
   assert.equal(ctx.emails(), 2);
   assert.equal(ctx.payment().expiresOn, expires);
   assert.equal(ctx.payment().welcomeEmailPending, false);
+});
+
+test("a new Amritabooks customer still gets the welcome email when the first save failed", async () => {
+  const ctx = load({ newUser: true, failFirstSave: true });
+  const first = response();
+  await ctx.handlers.amritabooks(order(), first);
+  assert.equal(first.statusCode, 500);
+  assert.equal(ctx.emails(), 0);
+  const retry = response();
+  await ctx.handlers.amritabooks(order(), retry);
+  assert.equal(retry.statusCode, 200);
+  assert.equal(ctx.creates(), 1);
+  assert.equal(ctx.emails(), 1);
 });
 
 test("failed Amritabooks processing logs order identity, customer and order key", async () => {

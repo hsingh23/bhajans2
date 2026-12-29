@@ -251,7 +251,8 @@ exports.amritabooks = onRequest(
             dateBasis: body.date_paid_gmt ? "provider" : "received",
             payer: { payer_id: email },
             processedOrders: { ...current?.processedOrders, [orderHash]: now },
-            welcomeEmailPending: !!password || !!current?.welcomeEmailPending,
+            // No record yet: also covers an account created by an attempt that then failed to save.
+            welcomeEmailPending: !current || !!current.welcomeEmailPending,
           };
         });
       if (result.committed && result.snapshot.val().welcomeEmailPending) {
@@ -519,7 +520,6 @@ exports.shopifyWebhook = onRequest(
       }
       const now = Date.now();
       const paidOn = Date.parse(body.processed_at || body.created_at) || now;
-      const expiresOn = now + time;
       const orderHash = crypto
         .createHash("sha256")
         .update(`shopify:${body.id}`)
@@ -533,7 +533,7 @@ exports.shopifyWebhook = onRequest(
               : undefined;
           return {
             ...current,
-            expiresOn,
+            expiresOn: Math.max(Number(current?.expiresOn) || 0, now) + time,
             mode: "live",
             manual: false,
             provider: "shopify",
